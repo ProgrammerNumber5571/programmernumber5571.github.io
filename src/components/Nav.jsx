@@ -67,9 +67,7 @@ export const Nav = ({ albums }) => {
           <div className={`flex items-center justify-between transition-[height] duration-500 ease-[cubic-bezier(0.32,1.2,0.5,1)] motion-reduce:transition-none ${compact ? "h-14" : "h-20"}`}>
             {/* Logo */}
             <a href="/" className="flex items-center gap-2 sm:gap-3 min-w-0">
-              <div className={`shrink-0 rounded-full bg-primary flex items-center justify-center transition-[width,height] duration-500 ${compact ? "w-8 h-8" : "w-10 h-10"}`}>
-                <div className={`rounded-full bg-background transition-[width,height] duration-500 ${compact ? "w-2.5 h-2.5" : "w-3 h-3"}`} />
-              </div>
+              <img src="/logo-vinyl.svg" alt="" className={`shrink-0 transition-[width,height] duration-500 ${compact ? "w-8 h-8" : "w-10 h-10"}`} />
               <span className={`font-serif font-bold tracking-tight truncate transition-[font-size] duration-500 ${compact ? "text-lg sm:text-xl" : "text-xl sm:text-2xl"}`}>Backrooms</span>
             </a>
 

@@ -37,9 +37,7 @@ export const Footer = () => {
         <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-12">
           <div className="lg:col-span-1">
             <a href="/" className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center">
-                <div className="w-3 h-3 rounded-full bg-background" />
-              </div>
+              <img src="/logo-vinyl.svg" alt="" className="w-10 h-10 shrink-0" />
               <span className="font-serif text-2xl font-bold">Backrooms</span>
             </a>
             <p className="text-muted-foreground text-sm mb-6">
