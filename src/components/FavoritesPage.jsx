@@ -6,6 +6,7 @@ import { FavoriteButton, useFavorites } from './FavoritesSystem';
 import { useLanguage } from './LanguageContext.jsx';
 import { Button } from './ui/Button.tsx';
 import { usePageTitle } from './usePageTitle.js';
+import { localizeName } from '../lib/catalogNames.js';
 
 const getCoverImage = (album) =>
   Array.isArray(album.image) ? album.image[0] : album.image;
@@ -17,7 +18,7 @@ const getArtistNames = (artist) => {
 
 export const FavoritesPage = () => {
   const { favorites, isLoading } = useFavorites();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   usePageTitle(t.favoritesTitle);
   const [sortOrder, setSortOrder] = useState('none');
 
@@ -100,7 +101,7 @@ export const FavoritesPage = () => {
                     {cover ? (
                       <img decoding="async"
                         src={cover}
-                        alt={album.title}
+                        alt={localizeName(album.title, language)}
                         loading="lazy"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
@@ -122,7 +123,7 @@ export const FavoritesPage = () => {
                   <div>
                     <div className="flex items-center gap-2 mb-1">
                       <h3 className="font-semibold text-sm group-hover:text-primary transition-colors line-clamp-1">
-                        {album.title}
+                        {localizeName(album.title, language)}
                       </h3>
                       {album.isExplicit && (
                         <span className="text-[10px] font-bold px-1.5 py-0.5 bg-gray-400 text-black rounded flex-shrink-0 select-none">

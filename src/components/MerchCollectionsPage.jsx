@@ -4,6 +4,7 @@ import { ShoppingCart, SlidersHorizontal, X, ChevronDown } from "lucide-react";
 import { Merch, MerchCategories } from "./Merch.jsx";
 import { artistProfiles } from "./ArtistProfiles.jsx";
 import { useLanguage } from "./LanguageContext.jsx";
+import { localizeName } from '../lib/catalogNames.js';
 
 // Category names in the data are inconsistently cased ("ANTAGONIST 2.0" vs
 // "Antagonist 2.0"), so all category comparisons are case-insensitive.
@@ -16,7 +17,7 @@ const chip =
 // The shop page: a hero with the collection's name, one row of filter chips (filters, categories, sort)
 // and a product grid whose first product is shown large.
 export const MerchCollectionsPage = () => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const navigate = useNavigate();
   const [artistFilter, setArtistFilter] = useState("All");
   const [yearFilter, setYearFilter] = useState("All");
@@ -72,7 +73,7 @@ export const MerchCollectionsPage = () => {
         decoding="async"
         loading="lazy"
         src={item.image}
-        alt={item.title}
+        alt={localizeName(item.title, language)}
         className={`w-full h-full transition-transform duration-500 group-hover:scale-105 ${featured ? "object-cover" : "object-contain p-3"}`}
       />
     ) : (
@@ -236,7 +237,7 @@ export const MerchCollectionsPage = () => {
                         <span className="truncate">{item.artist.join(" & ")}</span>
                       </div>
                       <h3 className={`uppercase leading-snug group-hover:text-primary transition-colors ${featured ? "text-lg font-semibold" : "text-xs font-medium"}`}>
-                        {item.title}
+                        {localizeName(item.title, language)}
                       </h3>
                       {featured && item.description && (
                         <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{item.description}</p>

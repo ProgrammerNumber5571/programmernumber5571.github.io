@@ -2,8 +2,10 @@ import { useState, useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { albums } from './Albums.jsx';
+import { useLanguage } from './LanguageContext.jsx';
 import { posterFor, tinyFor } from '../lib/imageUrls.js';
 import { useInView, useVideoPlayback } from '../lib/useInView.js';
+import { localizeName } from '../lib/catalogNames.js';
 
 // Three random albums are promoted on every visit (picked once per page
 // load, stable while browsing within the session). Albums with animated
@@ -48,6 +50,7 @@ const promos = pool
 // stretched over a phone's 3x screen. So the sharp still cover is always drawn, and the animation is
 // only laid over it when the video has enough pixels for the size it is shown at.
 function PromoMedia({ promo }) {
+  const { language } = useLanguage();
   const [sharp, setSharp] = useState(false);
   const animated = isVideo(promo.media);
   const still = promo.still || (animated ? undefined : promo.media);
@@ -64,7 +67,7 @@ function PromoMedia({ promo }) {
         <img
           decoding="async"
           src={still}
-          alt={promo.title}
+          alt={localizeName(promo.title, language)}
           className="absolute inset-0 w-full h-full object-contain"
         />
       )}

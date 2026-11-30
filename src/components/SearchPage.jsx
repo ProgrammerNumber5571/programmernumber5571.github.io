@@ -6,9 +6,10 @@ import { albums } from '../components/Albums'; // Adjust path if needed
 import { Button } from '../components/ui/Button'; // Adjust path if needed
 import { useLanguage } from './LanguageContext.jsx';
 import { normalizeForSearch } from './searchUtils.js';
+import { localizeName, nameVariants } from '../lib/catalogNames.js';
 
 export function SearchPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
   const [searchQuery, setSearchQuery] = useState(searchParams.get('q') || '');
   const [selectedGenre, setSelectedGenre] = useState(searchParams.get('genre') || 'all');
@@ -52,7 +53,7 @@ export function SearchPage() {
     if (searchQuery.trim()) {
       const query = normalizeForSearch(searchQuery);
       results = results.filter(album =>
-        normalizeForSearch(album.title).includes(query) ||
+        nameVariants(album.title).some(n => normalizeForSearch(n).includes(query)) ||
         album.artist?.some(a => normalizeForSearch(a).includes(query)) ||
         normalizeForSearch(album.genre).includes(query)
       );
@@ -166,7 +167,7 @@ export function SearchPage() {
                   <div className="relative aspect-square rounded-lg overflow-hidden mb-3 shadow-lg group-hover:shadow-xl transition-shadow">
                     <img decoding="async"
                       src={Array.isArray(album.image) ? album.image[0] : album.image}
-                      alt={album.title}
+                      alt={localizeName(album.title, language)}
                       loading="lazy"
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     />
@@ -181,7 +182,7 @@ export function SearchPage() {
                   <div>
                     <div className="flex items-center gap-2 mb-1">
                       <h3 className="font-semibold text-sm group-hover:text-primary transition-colors line-clamp-1">
-                        {album.title}
+                        {localizeName(album.title, language)}
                       </h3>
                       {album.isExplicit && (
                         <span className="text-[10px] font-bold px-1.5 py-0.5 bg-gray-400 text-black rounded flex-shrink-0 select-none">

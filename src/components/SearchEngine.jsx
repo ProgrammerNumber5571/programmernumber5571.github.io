@@ -7,11 +7,12 @@ import { useLanguage } from './LanguageContext.jsx';
 import { albums as catalogAlbums } from './Albums.jsx';
 import { Merch } from './Merch.jsx';
 import { normalizeForSearch } from './searchUtils.js';
+import { localizeName, nameVariants } from '../lib/catalogNames.js';
 
 export function SearchEngine({ albums }) {
   const [query, setQuery] = useState('');
   const navigate = useNavigate();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   // Fall back to the full catalog — callers rarely pass their own list,
   // and an empty list made the dropdown show "no results" until Enter.
   const searchableAlbums = albums?.length ? albums : catalogAlbums;
@@ -38,9 +39,8 @@ export function SearchEngine({ albums }) {
         .filter(album => {
           if (!album) return false;
           const searchQuery = normalizeForSearch(query);
-          const title = normalizeForSearch(album.title);
           const artist = normalizeForSearch(getArtistName(album.artist));
-          return title.includes(searchQuery) || artist.includes(searchQuery);
+          return nameVariants(album.title).some(n => normalizeForSearch(n).includes(searchQuery)) || artist.includes(searchQuery);
         })
         .slice(0, 5)
     : [];
@@ -48,7 +48,7 @@ export function SearchEngine({ albums }) {
   const merchResults = query.trim()
     ? Merch.filter(item => {
         const q = normalizeForSearch(query);
-        return normalizeForSearch(item.title).includes(q) ||
+        return nameVariants(item.title).some(n => normalizeForSearch(n).includes(q)) ||
           normalizeForSearch(getArtistName(item.artist)).includes(q);
       }).slice(0, 3)
     : [];
@@ -93,12 +93,12 @@ export function SearchEngine({ albums }) {
                 {albumImage && (
                   <img loading="lazy" decoding="async"
                     src={albumImage}
-                    alt={album.title}
+                    alt={localizeName(album.title, language)}
                     className="w-12 h-12 rounded object-cover flex-shrink-0"
                   />
                 )}
                 <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-sm truncate">{album.title}</p>
+                  <p className="font-semibold text-sm truncate">{localizeName(album.title, language)}</p>
                   <p className="text-xs text-muted-foreground truncate">
                     {getArtistName(album.artist)}
                   </p>
@@ -121,12 +121,12 @@ export function SearchEngine({ albums }) {
                   {item.image && (
                     <img loading="lazy" decoding="async"
                       src={item.image}
-                      alt={item.title}
+                      alt={localizeName(item.title, language)}
                       className="w-12 h-12 rounded object-cover flex-shrink-0"
                     />
                   )}
                   <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-sm truncate">{item.title}</p>
+                    <p className="font-semibold text-sm truncate">{localizeName(item.title, language)}</p>
                     <p className="text-xs text-muted-foreground truncate">
                       {getArtistName(item.artist)}
                     </p>

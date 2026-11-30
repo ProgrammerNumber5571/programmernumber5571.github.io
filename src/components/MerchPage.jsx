@@ -7,6 +7,7 @@ import { useLanguage, localizeText } from "./LanguageContext.jsx";
 import { useShopifyCart } from "../contexts/Shopifycartcontext";
 import { toast } from "sonner";
 import { usePageTitle } from "./usePageTitle.js";
+import { localizeName } from '../lib/catalogNames.js';
 
 export const MerchPage = () => {
   const { merchId } = useParams();
@@ -19,7 +20,7 @@ export const MerchPage = () => {
   const [imageError, setImageError] = useState(false);
 
   const item = Merch.find((m) => m.id === parseInt(merchId || "", 10));
-  usePageTitle(item?.title);
+  usePageTitle(localizeName(item?.title, language));
 
   if (!item) {
     return (
@@ -72,7 +73,7 @@ export const MerchPage = () => {
               {currentImage && !imageError ? (
                 <img decoding="async"
                   src={currentImage}
-                  alt={item.title}
+                  alt={localizeName(item.title, language)}
                   className="w-full h-full object-cover"
                   onError={() => setImageError(true)}
                 />
@@ -104,7 +105,7 @@ export const MerchPage = () => {
                   >
                     <img decoding="async"
                       src={img}
-                      alt={`${item.title} ${index + 1}`}
+                      alt={`${localizeName(item.title, language)} ${index + 1}`}
                       className="w-full h-full object-cover"
                     />
                   </button>
@@ -115,7 +116,7 @@ export const MerchPage = () => {
           <div className="space-y-6">
             <div>
               <h1 className="text-4xl md:text-5xl font-serif font-bold mb-3">
-                {item.title}
+                {localizeName(item.title, language)}
               </h1>
               <div className="flex items-center gap-2 mb-4">
                 {artistList.map((artist, index) => {
@@ -180,7 +181,7 @@ export const MerchPage = () => {
             {item.color && (
               <div>
                 <h3 className="text-lg font-semibold mb-2">{t.colorLabel}</h3>
-                <p className="text-muted-foreground">{item.color}</p>
+                <p className="text-muted-foreground">{localizeName(item.color, language)}</p>
               </div>
             )}
             <div>
@@ -269,7 +270,7 @@ export const MerchPage = () => {
                     {relatedItem.image ? (
                       <img loading="lazy" decoding="async"
                         src={relatedItem.image}
-                        alt={relatedItem.title}
+                        alt={localizeName(relatedItem.title, language)}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
                     ) : (
@@ -279,7 +280,7 @@ export const MerchPage = () => {
                     )}
                   </div>
                   <h3 className="font-semibold text-sm truncate group-hover:text-primary transition">
-                    {relatedItem.title}
+                    {localizeName(relatedItem.title, language)}
                   </h3>
                   <p className="text-sm text-muted-foreground">{relatedItem.price} ₼</p>
                 </Link>

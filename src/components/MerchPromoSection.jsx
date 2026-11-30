@@ -3,9 +3,10 @@ import { ChevronRight, Shirt, Package } from 'lucide-react';
 import { Merch } from './Merch';
 import { Button } from './ui/Button';
 import { useLanguage } from './LanguageContext.jsx';
+import { localizeName } from '../lib/catalogNames.js';
 
 export function MerchPromoSection() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const featuredMerch = Merch.slice(0, 4);
 
   return (
@@ -41,12 +42,12 @@ export function MerchPromoSection() {
                     <div className="w-48 h-48 rounded-lg overflow-hidden shadow-2xl transform group-hover:scale-105 transition-transform">
                       <img loading="lazy" decoding="async"
                         src={featuredMerch[0].image}
-                        alt={featuredMerch[0].title}
+                        alt={localizeName(featuredMerch[0].title, language)}
                         className="w-full h-full object-cover"
                       />
                     </div>
                   </div>
-                  <h3 className="text-2xl font-bold mb-2">{featuredMerch[0].title}</h3>
+                  <h3 className="text-2xl font-bold mb-2">{localizeName(featuredMerch[0].title, language)}</h3>
                   <p className="text-muted-foreground mb-4">
                     {Array.isArray(featuredMerch[0].artist) 
                       ? featuredMerch[0].artist.join(', ') 
@@ -71,13 +72,13 @@ export function MerchPromoSection() {
                 <div className="w-24 h-24 rounded-lg overflow-hidden flex-shrink-0 bg-muted">
                   <img loading="lazy" decoding="async"
                     src={item.image}
-                    alt={item.title}
+                    alt={localizeName(item.title, language)}
                     className="w-full h-full object-cover group-hover:scale-110 transition-transform"
                   />
                 </div>
                 <div className="flex-1 min-w-0">
                   <h3 className="font-semibold mb-1 truncate group-hover:text-primary transition-colors">
-                    {item.title}
+                    {localizeName(item.title, language)}
                   </h3>
                   <p className="text-sm text-muted-foreground mb-2 truncate">
                     {Array.isArray(item.artist) ? item.artist.join(', ') : item.artist}

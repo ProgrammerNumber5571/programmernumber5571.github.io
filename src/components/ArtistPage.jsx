@@ -11,6 +11,7 @@ import { Button } from "./ui/Button.tsx";
 import { useLanguage, localizeText, localizeReleaseDate } from "./LanguageContext.jsx";
 import { usePageTitle } from "./usePageTitle.js";
 import { displayTitle, groupEditions } from "../lib/editions.js";
+import { localizeName } from '../lib/catalogNames.js';
 import { useCoverPalette } from "../lib/coverPalette.js";
 
 const getAccentColor = (color) => {
@@ -238,7 +239,7 @@ const ArtistPage = () => {
                 {latestAlbum.image ? (
                   <img loading="lazy" decoding="async"
                     src={Array.isArray(latestAlbum.image) ? latestAlbum.image[0] : latestAlbum.image}
-                    alt={latestAlbum.title}
+                    alt={localizeName(latestAlbum.title, language)}
                     className="w-full h-full object-cover rounded-lg shadow-2xl"
                   />
                 ) : (
@@ -274,7 +275,7 @@ const ArtistPage = () => {
                         : undefined
                     }}
                   >
-                    {displayTitle(latestAlbum)}
+                    {localizeName(displayTitle(latestAlbum), language)}
                   </h3>
                   {latestAlbum.isExplicit && (
                     <span className="text-sm font-bold px-2.5 py-1 bg-gray-400 text-black border border-border rounded flex-shrink-0 select-none">
@@ -312,7 +313,7 @@ const ArtistPage = () => {
                     <div className="w-40 h-40 rounded-lg overflow-hidden shadow-xl">
                       <img loading="lazy" decoding="async"
                         src={Array.isArray(album.image) ? album.image[0] : album.image}
-                        alt={`${displayTitle(album)} cover`}
+                        alt={`${localizeName(displayTitle(album), language)} cover`}
                         className="w-full h-full object-cover"
                       />
                     </div>
@@ -352,7 +353,7 @@ const ArtistPage = () => {
                         : undefined
                     }}
                   >
-                    {displayTitle(album)}
+                    {localizeName(displayTitle(album), language)}
                   </h3>
                   {album.isExplicit && (
                     <span className="text-xs font-bold px-2 py-0.5 bg-gray-400 text-black border border-border rounded flex-shrink-0 select-none">

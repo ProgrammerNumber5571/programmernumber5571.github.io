@@ -8,11 +8,12 @@ import { previewPlayer } from "./AudioPreviewPlayer.js";
 import { albums } from "./Albums.jsx";
 import { useLanguage } from "./LanguageContext.jsx";
 import { displayTitle } from "../lib/editions.js";
+import { localizeName } from '../lib/catalogNames.js';
 import { posterFor } from "../lib/imageUrls.js";
 import { useInView, useVideoPlayback } from "../lib/useInView.js";
 
 export const Hero = () => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [sectionRef, inView] = useInView();
   useVideoPlayback(sectionRef, inView);
   const navigate = useNavigate();
@@ -118,9 +119,12 @@ export const Hero = () => {
             </div>
 
             <div className="flex flex-wrap gap-4 animate-fade-in" style={{ animationDelay: "0.3s" }}>
-              <Button size="lg" variant="destructive" className="gap-2 px-8">
-                <Link to="/album/108">{t.shopNow}</Link>
-                <ArrowRight className="w-4 h-4" />
+              {/* asChild: the link itself is the button, so its whole surface is clickable, not just the words */}
+              <Button asChild size="lg" variant="destructive" className="gap-2 px-8">
+                <Link to="/album/108">
+                  {t.shopNow}
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
               </Button>
               <Button
                 size="lg"
@@ -176,7 +180,7 @@ export const Hero = () => {
                     ) : (
                       <img decoding="async"
                         src={coverImage}
-                        alt={`${displayTitle(featuredAlbum)} cover`}
+                        alt={`${localizeName(displayTitle(featuredAlbum), language)} cover`}
                         className="w-full h-full object-cover"
                       />
                     )}

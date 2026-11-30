@@ -11,6 +11,7 @@ import { useLanguage } from "./LanguageContext.jsx";
 import { useShopifyCart } from "../contexts/Shopifycartcontext";
 import { toast } from "sonner";
 import { displayTitle, formatLabel, formatOf, getEditions, groupEditions } from "../lib/editions.js";
+import { localizeName } from '../lib/catalogNames.js';
 
 type VinylColor =
   | "black"
@@ -185,7 +186,7 @@ export const FeaturedAlbums = () => {
                       <div className="w-40 h-40 rounded-lg overflow-hidden shadow-xl">
                         <img loading="lazy" decoding="async"
                           src={Array.isArray(album.image) ? album.image[0] : album.image}
-                          alt={`${displayTitle(album)} cover`}
+                          alt={`${localizeName(displayTitle(album), language)} cover`}
                           className="w-full h-full object-cover"
                         />
                       </div>
@@ -226,7 +227,7 @@ export const FeaturedAlbums = () => {
                     <div className="flex-1">
                       <div className="flex items-center gap-2 mb-1">
                         <h3 className={`font-serif text-xl hover:underline font-bold transition-colors ${accentColors.text}`}>
-                          {displayTitle(album)}
+                          {localizeName(displayTitle(album), language)}
                         </h3>
                         {album.isExplicit && (
                           <span className="bg-gray-400 text-black border px-2 py-1 rounded text-xs font-bold self-center select-none">E</span>

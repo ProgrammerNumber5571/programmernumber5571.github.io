@@ -19,6 +19,8 @@ import { useCoverPalette } from '../lib/coverPalette.js';
 import { cleanAlbumTitle } from './spotifyClient.js';
 import { formatLabel, formatOf, getEditions } from '../lib/editions.js';
 import { isVideoUrl, posterFor } from '../lib/imageUrls.js';
+import { GalleryLine } from './GalleryLine.jsx';
+import { localizeName } from '../lib/catalogNames.js';
 import { artistProfiles } from './ArtistProfiles.jsx';
 
 // Descriptions longer than this are cut off; clicking one opens the full text with the album's details
@@ -106,7 +108,7 @@ const AlbumPageInner = ({ album, editions, onFormat }) => {
   const { t, language } = useLanguage();
   const { currentUser } = useAuth();
   const { addToCart, loading: cartLoading } = useShopifyCart();
-  usePageTitle(album?.title);
+  usePageTitle(localizeName(album?.title, language));
 
   // Apple Music-style backdrop: a mesh of the cover's own colours (see lib/coverPalette.js).
   // If the colours can't be read, fall back to the cover itself, heavily blurred.
@@ -411,14 +413,14 @@ const AlbumPageInner = ({ album, editions, onFormat }) => {
                   loop
                   muted
                   playsInline
-                  aria-label={album.title}
+                  aria-label={localizeName(album.title, language)}
                   className="w-full h-full object-contain"
                   onError={() => setImageError(true)}
                 />
               ) : (
                 <img decoding="async"
                   src={currentImage}
-                  alt={album.title}
+                  alt={localizeName(album.title, language)}
                   className="w-full h-full max-md:object-cover md:object-contain transition-opacity duration-500"
                   onError={() => setImageError(true)}
                 />
@@ -427,29 +429,13 @@ const AlbumPageInner = ({ album, editions, onFormat }) => {
               <div className="w-full h-full flex items-center justify-center">{t.imageNotLoaded}</div>
             )}
 
-            {/* Position in the gallery: the white segment slides right for the next picture, left for the previous one.
-                On phones it sits higher, clear of the title block that fades up over the cover. */}
-            {galleryImages.length > 1 && (
-              <div
-                role="progressbar"
-                aria-label={t.images}
-                aria-valuemin={1}
-                aria-valuemax={galleryImages.length}
-                aria-valuenow={selectedImage + 1}
-                className="pointer-events-none absolute bottom-[6.75rem] md:bottom-5 left-1/2 -translate-x-1/2 z-20 w-44 h-1 overflow-hidden rounded-full bg-black/45 shadow-[0_0_0_1px_rgb(255_255_255/0.25),0_2px_8px_rgb(0_0_0/0.35)]"
-              >
-                <div
-                  className="h-full rounded-full bg-white transition-transform duration-500 ease-[cubic-bezier(0.32,1.25,0.5,1)] motion-reduce:transition-none"
-                  style={{ width: `${100 / galleryImages.length}%`, transform: `translateX(${selectedImage * 100}%)` }}
-                />
-              </div>
-            )}
+            <GalleryLine url={currentImage} index={selectedImage} count={galleryImages.length} label={t.images} />
 
             {selectedImage > 0 && (
-              <button onClick={() => setSelectedImage(s => s - 1)} className="lg-btn lg-btn-lib lg-btn-clear lg-btn-media absolute left-4 top-1/2 max-md:top-[32%] -translate-y-1/2 bg-black/70 p-3 rounded-full text-white md:opacity-0 group-hover:opacity-100 transition-all z-10"><ChevronLeft /></button>
+              <button onClick={() => { setImageError(false); setSelectedImage(s => s - 1); }} className="lg-btn lg-btn-lib lg-btn-clear lg-btn-media absolute left-4 top-1/2 max-md:top-[32%] -translate-y-1/2 bg-black/70 p-3 rounded-full text-white md:opacity-0 group-hover:opacity-100 transition-all z-10"><ChevronLeft /></button>
             )}
             {selectedImage < galleryImages.length - 1 && (
-              <button onClick={() => setSelectedImage(s => s + 1)} className="lg-btn lg-btn-lib lg-btn-clear lg-btn-media absolute right-4 top-1/2 max-md:top-[32%] -translate-y-1/2 bg-black/70 p-3 rounded-full text-white md:opacity-0 group-hover:opacity-100 transition-all z-10"><ChevronRight /></button>
+              <button onClick={() => { setImageError(false); setSelectedImage(s => s + 1); }} className="lg-btn lg-btn-lib lg-btn-clear lg-btn-media absolute right-4 top-1/2 max-md:top-[32%] -translate-y-1/2 bg-black/70 p-3 rounded-full text-white md:opacity-0 group-hover:opacity-100 transition-all z-10"><ChevronRight /></button>
             )}
 
             {album.animatedCover && selectedImage === 0 && (
@@ -468,7 +454,7 @@ const AlbumPageInner = ({ album, editions, onFormat }) => {
               {album.genre && <span className="lg-pill">{album.genre}</span>}
             </div>
             <div className="flex items-center gap-3 flex-wrap">
-              <h1 className="text-3xl sm:text-4xl font-spotify font-black tracking-tight break-words min-w-0">{album.title}</h1>
+              <h1 className="text-3xl sm:text-4xl font-spotify font-black tracking-tight break-words min-w-0">{localizeName(album.title, language)}</h1>
               {album.isExplicit && (
                 <span className="bg-gray-400 text-black border px-2 py-1 rounded text-xs font-bold self-center select-none">E</span>
               )}
@@ -587,7 +573,7 @@ const AlbumPageInner = ({ album, editions, onFormat }) => {
                   {coverForTint && <img decoding="async" src={coverForTint} alt="" className="w-20 h-20 rounded-lg object-cover shrink-0" />}
                   <div className="min-w-0">
                     <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{t.description}</p>
-                    <h2 className="text-xl sm:text-2xl font-bold leading-tight break-words">{album.title}</h2>
+                    <h2 className="text-xl sm:text-2xl font-bold leading-tight break-words">{localizeName(album.title, language)}</h2>
                     <p className="text-muted-foreground break-words">{Array.isArray(artistList) ? artistList.join(", ") : album.artist}</p>
                   </div>
                 </div>
@@ -668,9 +654,9 @@ const AlbumPageInner = ({ album, editions, onFormat }) => {
                           }}
                           className={`relative aspect-square rounded-lg overflow-hidden border-2 transition-all ${selectedVariant === variant.id ? "border-primary ring-2 ring-primary/50" : "border-border hover:border-primary/50"}`}
                         >
-                          <img loading="lazy" decoding="async" src={variant.image} alt={variant.name} className="w-full h-full object-cover" />
+                          <img loading="lazy" decoding="async" src={variant.image} alt={localizeName(variant.name, language)} className="w-full h-full object-cover" />
                           <div className="absolute bottom-0 left-0 right-0 bg-black/70 backdrop-blur-sm p-2 sm:p-1 text-center">
-                            <p className="text-sm sm:text-xs text-white font-medium line-clamp-2 sm:truncate leading-snug">{variant.name}</p>
+                            <p className="text-sm sm:text-xs text-white font-medium line-clamp-2 sm:truncate leading-snug">{localizeName(variant.name, language)}</p>
                           </div>
                           {selectedVariant === variant.id && (
                             <div className="absolute top-2 right-2 bg-primary text-primary-foreground rounded-full p-1">
@@ -684,7 +670,7 @@ const AlbumPageInner = ({ album, editions, onFormat }) => {
                     </div>
                     {selectedVariant && (
                       <p className="mt-3 text-sm text-primary font-medium">
-                        ✓ {t.selected}: {album.variants.find(v => v.id === selectedVariant)?.name}
+                        ✓ {t.selected}: {localizeName(album.variants.find(v => v.id === selectedVariant)?.name, language)}
                       </p>
                     )}
                   </div>
@@ -1020,7 +1006,7 @@ const AlbumPageInner = ({ album, editions, onFormat }) => {
                             ? recommendedAlbum.image[0]
                             : recommendedAlbum.image
                           }
-                          alt={recommendedAlbum.title}
+                          alt={localizeName(recommendedAlbum.title, language)}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
                         {recommendedAlbum.isNew && (
@@ -1032,7 +1018,7 @@ const AlbumPageInner = ({ album, editions, onFormat }) => {
                       <div>
                         <div className="flex items-center gap-2 mb-1">
                           <h3 className="font-semibold text-sm group-hover:text-primary transition-colors line-clamp-1">
-                            {recommendedAlbum.title}
+                            {localizeName(recommendedAlbum.title, language)}
                           </h3>
                           {recommendedAlbum.isExplicit && (
                             <span className="text-[10px] font-bold px-1.5 py-0.5 bg-gray-400 text-black rounded flex-shrink-0 select-none">
