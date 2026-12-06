@@ -1,6 +1,6 @@
-# BackRooms — online store for a vinyl record shop in Baku
+# Backrooms — online catalogue for a vinyl record shop in Baku
 
-BackRooms is a small record shop in Baku that had no online presence. I designed and built its online store, so customers can browse the catalogue, listen to previews and put records in a cart. The shop has used the site.
+Backrooms is a small record shop in Baku that had no online presence. I built its first website: an online catalogue where customers can browse the records in stock, see prices and listen to track previews. Online checkout is not connected yet, so records cannot be bought through the site.
 
 **Live site:** https://programmernumber5571.github.io/
 
@@ -8,21 +8,20 @@ BackRooms is a small record shop in Baku that had no online presence. I designed
 
 - Catalogue of 100+ records (vinyl, CD and cassette), with format tabs and browsing by genre
 - Album and artist pages, search and favourites
-- Shopping cart, sign-up and log-in, order history
+- Sign-up and log-in
 - Audio previews of tracks
 - Interface in English, Russian and Azerbaijani
-- Works on phones and is also packaged as Android and iOS apps
+- Mobile layout, plus Capacitor projects for Android and iOS
 
 ## The hardest part
 
-The database. Every record has a format, genre, artist, cover and tracklist, and the catalogue had to be organised so that more than a hundred records could be filtered by genre and added to the cart. It taught me to plan the data and understand what the client actually needs before writing any interface code.
+Structuring the catalogue data. Every record has a format, genre, artist, cover and tracklist, and the catalogue had to be described so that more than a hundred records could be browsed and filtered by genre. It taught me to plan the data and understand what the client actually needs before writing any interface code.
 
 ## Tech stack
 
 - **Frontend:** React, Vite, Tailwind CSS
-- **Accounts:** Firebase Authentication
+- **Accounts and favourites:** Firebase
 - **Images:** Cloudinary
-- **Backend:** Node.js, Express, MongoDB
 - **Mobile apps:** Capacitor (Android, iOS)
 - **Deployment:** GitHub Actions → GitHub Pages
 
