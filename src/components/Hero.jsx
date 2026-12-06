@@ -106,12 +106,12 @@ export const Hero = () => {
         <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-2 gap-12 items-center">
           <div className="space-y-8 min-w-0">
             <div className="space-y-4">
-              <p className="text-primary font-medium tracking-widest text-sm uppercase animate-fade-in">
+              <p className="text-destructive font-medium tracking-widest text-sm uppercase animate-fade-in">
                 {t.heroTag}
               </p>
               <h1 className="text-4xl sm:text-5xl md:text-7xl font-serif font-bold leading-tight animate-fade-in" style={{ animationDelay: "0.1s" }}>
                 {t.heroNew} <br />PLAYBOI CARTI -
-                <span className="text-gradient block">MUSIC - SORRY 4 DA WAIT</span>
+                <span className="text-destructive block">MUSIC - SORRY 4 DA WAIT</span>
               </h1>
               <p className="text-lg text-muted-foreground max-w-md animate-fade-in" style={{ animationDelay: "0.2s" }}>
                 {t.heroDesc}

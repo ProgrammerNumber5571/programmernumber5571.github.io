@@ -8,6 +8,7 @@ import { TooltipProvider } from "./components/ui/Tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { LanguageProvider, useLanguage } from "./components/LanguageContext.jsx";
 import { FavoritesProvider } from './components/FavoritesSystem';
+import { FollowsProvider } from './components/FollowsSystem';
 import { AuthProvider } from './contexts/authContext';
 import { ShopifyCartProvider } from './contexts/Shopifycartcontext';
 import { ProtectedRoute } from './components/ProtectedRoute';
@@ -99,6 +100,7 @@ function App() {
         <TooltipProvider>
           <AuthProvider>
             <FavoritesProvider>
+              <FollowsProvider>
               <ShopifyCartProvider>
                 <GlassFilter />
                 <Toaster />
@@ -131,6 +133,7 @@ function App() {
                   <MobileTabBar />
                 </Router>
               </ShopifyCartProvider>
+              </FollowsProvider>
             </FavoritesProvider>
           </AuthProvider>
         </TooltipProvider>

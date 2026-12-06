@@ -1,38 +1,45 @@
-import { useParams } from "react-router-dom";
-import { ArrowLeft, Info } from "lucide-react";
+﻿import { useParams, useNavigate, Link } from "react-router-dom";
+import { ArrowLeft, Bell, BellRing, Check, ChevronRight, Disc3, Info, Share2 } from "lucide-react";
 import { albums } from "./Albums.jsx";
+import { Merch } from "./Merch.jsx";
 import { artistProfiles } from "./ArtistProfiles.jsx";
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
-import { VinylRecord } from "./VinylRecord.tsx";
-import { CDDisc } from "./CDDisc.tsx";
-import { CassetteTape } from "./CassetteTape.tsx";
 import { Button } from "./ui/Button.tsx";
 import { useLanguage, localizeText, localizeReleaseDate } from "./LanguageContext.jsx";
 import { usePageTitle } from "./usePageTitle.js";
-import { displayTitle, groupEditions } from "../lib/editions.js";
+import { displayTitle, formatLabel, formatOf, groupEditions } from "../lib/editions.js";
 import { localizeName } from '../lib/catalogNames.js';
 import { useCoverPalette } from "../lib/coverPalette.js";
+import { useFollows } from "./FollowsSystem.jsx";
+import { toast } from "sonner";
 
-const getAccentColor = (color) => {
-  const colorMap = {
-    red: '#ef4444',
-    blue: '#3b82f6',
-    purple: '#a855f7',
-    green: '#22c55e',
-    orange: '#f97316',
-    pink: '#ec4899',
-    yellow: '#eab308',
-    gray: '#9ca3af',
-    grey: '#9ca3af',
-  };
-  return colorMap[color?.toLowerCase()];
+const coverOf = (album) => (Array.isArray(album.image) ? album.image[0] : album.image);
+
+// a record's cover, or a plain disc where it has none yet
+const Cover = ({ album, alt }) => {
+  const src = coverOf(album);
+  return src ? (
+    <img loading="lazy" decoding="async" src={src} alt={alt} className="w-full h-full object-cover" />
+  ) : (
+    <div className="w-full h-full flex items-center justify-center bg-card">
+      <Disc3 className="w-1/3 h-1/3 text-muted-foreground" aria-hidden="true" />
+    </div>
+  );
 };
+
+// round, glassy icon button used on the photo and in the action row
+const roundButton =
+  "lg-btn lg-btn-lib lg-btn-clear shrink-0 rounded-full flex items-center justify-center transition-colors";
 
 const ArtistPage = () => {
   const { artistName } = useParams();
   const { t, language } = useLanguage();
-  const [hoveredId, setHoveredId] = useState(null);
+  const navigate = useNavigate();
+  const { isFollowing, follow, unfollow, guestEmail, isSignedIn } = useFollows();
+  const [askEmail, setAskEmail] = useState(false);
+  const [email, setEmail] = useState("");
+  const [tab, setTab] = useState("music");
+  const [copied, setCopied] = useState(false);
   const [showInfo, setShowInfo] = useState(false);
   const [infoClosing, setInfoClosing] = useState(false);
   // the popup animates out before it is unmounted (animation classes in index.css)
@@ -47,7 +54,6 @@ const ArtistPage = () => {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [showInfo]);
-  const [hoveredAlbumId, setHoveredAlbumId] = useState(null);
   const [bannerError, setBannerError] = useState(false);
   const [profileError, setProfileError] = useState(false);
 
@@ -107,8 +113,10 @@ const ArtistPage = () => {
 
   const artistBanner = bannerFromUrl || artistProfile.banner;
   const artistProfileImage = profileFromUrl || artistProfile.profileImage;
-  // the page takes on the banner's colours (see lib/coverPalette.js), like the album page does with its cover
-  const palette = useCoverPalette(artistBanner);
+  // the photo at the top: the banner, or the profile picture when there is no banner (or it fails to load)
+  const heroImage = artistBanner && !bannerError ? artistBanner : artistProfileImage && !profileError ? artistProfileImage : null;
+  // the page takes on the photo's colours (see lib/coverPalette.js), like the album page does with its cover
+  const palette = useCoverPalette(heroImage);
 
   if (artistAlbums.length === 0) {
     return (
@@ -126,6 +134,61 @@ const ArtistPage = () => {
   // one entry per record: its vinyl/CD/cassette editions share a single album page
   const sortedAlbums = groupEditions(artistAlbums).map((g) => g.primary).sort((a, b) => b.year - a.year);
   const latestAlbum = sortedAlbums[0];
+
+  const artistMerch = Merch.filter((item) =>
+    [].concat(item.artist).some((a) => String(a).trim().toLowerCase() === artist.toLowerCase())
+  );
+  const activeTab = artistMerch.length > 0 ? tab : "music";
+
+  // back to wherever the visitor came from; straight to the home page when the page was opened directly
+  const goBack = () => (window.history.state?.idx > 0 ? navigate(-1) : navigate("/"));
+
+  // the glass buttons take their colour from --lg-btn-tint, plain ones from the background
+  const accentStyle = palette?.accent ? { backgroundColor: palette.accent, "--lg-btn-tint": palette.accent } : undefined;
+  const following = isFollowing(artist);
+  const validEmail = /^\S+@\S+\.\S+$/.test(email.trim());
+
+  const onFollow = async () => {
+    if (following) {
+      await unfollow(artist);
+      toast(t.unfollowedToast);
+    } else if (isSignedIn || guestEmail) {
+      await follow(artist, guestEmail);
+      toast.success(t.followedToast);
+    } else {
+      setAskEmail((open) => !open); // a guest says where the newsletter should go
+    }
+  };
+
+  const submitEmail = async (e) => {
+    e.preventDefault();
+    if (!validEmail) return toast.error(t.invalidEmail);
+    await follow(artist, email.trim());
+    setAskEmail(false);
+    toast.success(t.followedToast);
+  };
+
+  const share = async () => {
+    const url = `${window.location.origin}${window.location.pathname}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: artist, url });
+        return;
+      } catch (err) {
+        if (err?.name === "AbortError") return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      /* clipboard unavailable: nothing to do */
+    }
+  };
+
+  const tabClass = (active) =>
+    `relative pb-2 text-lg font-semibold transition-colors ${active ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`;
 
   return (
     <div className="min-h-screen bg-background text-foreground artist-page relative isolate">
@@ -146,227 +209,210 @@ const ArtistPage = () => {
           />
         </div>
       )}
-      <div className="relative">
+
+      {/* back button floats over the photo */}
+      <button
+        type="button"
+        onClick={goBack}
+        aria-label={t.back}
+        className={`${roundButton} lg-btn-media fixed left-4 z-30 w-11 h-11 bg-black/40 text-white backdrop-blur-md`}
+        style={{ top: "max(1rem, env(safe-area-inset-top))" }}
+      >
+        <ArrowLeft className="w-5 h-5" />
+      </button>
+
+      {/* the photo, dissolving into the page's colours at the bottom; the name sits on that fade */}
+      <header className="relative h-[62svh] min-h-[24rem] max-h-[40rem] md:max-h-[34rem]">
         <div
-          className="absolute inset-0 h-[500px] overflow-hidden"
-          style={palette ? {
-            // dissolve the banner into the page's colours instead of ending on a hard edge
-            WebkitMaskImage: 'linear-gradient(to bottom, #000 50%, transparent 100%)',
-            maskImage: 'linear-gradient(to bottom, #000 50%, transparent 100%)',
-          } : undefined}
+          className="absolute inset-0 overflow-hidden"
+          style={{
+            WebkitMaskImage: 'linear-gradient(to bottom, #000 55%, transparent 100%)',
+            maskImage: 'linear-gradient(to bottom, #000 55%, transparent 100%)',
+          }}
         >
-          {artistBanner && !bannerError ? (
-            <>
-              <img decoding="async"
-                src={artistBanner}
-                alt={`${artist} banner`}
-                className="w-full h-full object-cover"
-                onError={() => setBannerError(true)}
-              />
-              {/* the banner fades into the page: its own colour in dark theme, the plain background in light */}
-              <div className={`absolute inset-0 bg-gradient-to-b from-background/40 via-background/60 to-background ${palette ? "hidden [.light_&]:block" : ""}`} />
-              {palette && (
-                <div
-                  className="absolute inset-0 [.light_&]:hidden"
-                  style={{
-                    backgroundImage: `linear-gradient(to bottom, color-mix(in srgb, ${palette.base} 30%, transparent), color-mix(in srgb, ${palette.base} 60%, transparent))`,
-                  }}
-                />
-              )}
-            </>
+          {heroImage ? (
+            <img
+              decoding="async"
+              src={heroImage}
+              alt={artist}
+              className="w-full h-full object-cover object-[50%_20%]"
+              onError={() => (heroImage === artistBanner ? setBannerError(true) : setProfileError(true))}
+            />
           ) : (
             <div className="w-full h-full bg-gradient-to-b from-muted via-card to-background" />
           )}
+          <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/45 to-transparent" />
         </div>
 
-        <div className="absolute top-6 left-6 z-20">
-          <Link to="/">
-            <Button
-              variant="ghost"
-              className="backdrop-blur-sm"
-            >
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              {t.back}
-            </Button>
-          </Link>
+        <h1 className="absolute inset-x-0 bottom-3 px-5 text-center text-5xl sm:text-6xl md:text-7xl font-black tracking-tight break-words leading-[1.05] drop-shadow-[0_2px_14px_rgba(0,0,0,0.55)] [.light_&]:drop-shadow-none">
+          {artist}
+        </h1>
+      </header>
+
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 pb-[calc(var(--tabbar-now,0px)+3rem)]">
+        <p className="text-center text-sm text-muted-foreground">
+          {sortedAlbums.length} {t.albumsWord}
+          {artistAlbums[0]?.genre ? ` · ${artistAlbums[0].genre}` : ""}
+        </p>
+
+        <div className="mt-5 flex items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={() => setShowInfo(true)}
+            className={`${roundButton} w-12 h-12 bg-secondary/70 text-foreground hover:bg-secondary`}
+            aria-label={t.description}
+            aria-haspopup="dialog"
+          >
+            <Info className="w-5 h-5" />
+          </button>
+
+          {/* coloured like the banner (palette.accent is kept dark so the white label always reads) */}
+          <Button
+            size="lg"
+            className={`flex-1 max-w-[17rem] h-12 rounded-full gap-2 text-base font-bold text-white hover:brightness-110 ${
+              following ? "ring-2 ring-white/40" : ""
+            }`}
+            style={accentStyle}
+            onClick={onFollow}
+            aria-pressed={following}
+          >
+            {following ? <BellRing className="w-5 h-5" /> : <Bell className="w-5 h-5" />}
+            {following ? t.followingArtist : t.followArtist}
+          </Button>
+
+          <button
+            type="button"
+            onClick={share}
+            className={`${roundButton} w-12 h-12 bg-secondary/70 text-foreground hover:bg-secondary`}
+            aria-label={copied ? t.linkCopied : t.shareArtist}
+            title={copied ? t.linkCopied : t.shareArtist}
+          >
+            {copied ? <Check className="w-5 h-5 text-primary" /> : <Share2 className="w-5 h-5" />}
+          </button>
         </div>
 
-        <div className="relative pt-64 sm:pt-80 pb-8 px-4 sm:px-8">
-          <div className="max-w-7xl mx-auto">
-            <div className="flex items-center gap-4 sm:gap-6">
-              {artistProfileImage && !profileError && (
-                <div className="relative vinyl-record-container shrink-0">
-                  <img decoding="async"
-                    src={artistProfileImage}
-                    alt={artist}
-                    className="w-20 h-20 sm:w-32 sm:h-32 md:w-40 md:h-40 rounded-full object-cover border-4 border-background shadow-2xl"
-                    onError={() => setProfileError(true)}
-                  />
-                </div>
-              )}
-
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-3 sm:gap-4">
-                  <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-bold mb-2 drop-shadow-lg">
-                    {artist}
-                  </h1>
-                  <button
-                    onClick={() => setShowInfo(true)}
-                    className="lg-btn lg-btn-lib lg-btn-clear mt-3 w-11 h-11 rounded-full bg-secondary/70 text-foreground hover:bg-primary hover:text-primary-foreground flex items-center justify-center transition-colors flex-shrink-0"
-                    aria-label={t.description}
-                    aria-haspopup="dialog"
-                  >
-                    <Info className="w-5 h-5" />
-                  </button>
-                </div>
-              </div>
+        {askEmail && !following && (
+          <form onSubmit={submitEmail} className="mx-auto mt-4 max-w-md rounded-2xl bg-card/80 p-4 backdrop-blur">
+            <p className="font-semibold">{t.followEmailTitle}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{t.followEmailHint}</p>
+            <div className="mt-3 flex gap-2">
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder={t.emailPlaceholder}
+                autoComplete="email"
+                className="h-11 min-w-0 flex-1 rounded-full border bg-background px-4 focus:border-primary"
+              />
+              <Button
+                type="submit"
+                className="h-11 rounded-full px-5 font-bold text-white hover:brightness-110"
+                style={accentStyle}
+              >
+                {t.followEmailConfirm}
+              </Button>
             </div>
-          </div>
-        </div>
-      </div>
+          </form>
+        )}
 
-      {latestAlbum && (
-        <div className="px-4 sm:px-8 py-8 max-w-7xl mx-auto">
-          <h2 className="text-2xl font-bold mb-6">{t.latestRelease}</h2>
+        {latestAlbum && (
           <Link
             to={`/album/${latestAlbum.id}`}
-            className="block group"
-            onMouseEnter={() => setHoveredAlbumId(latestAlbum.id)}
-            onMouseLeave={() => setHoveredAlbumId(null)}
+            className="mt-6 flex items-center gap-4 rounded-2xl bg-card/70 p-3 backdrop-blur transition-colors hover:bg-card"
           >
-            <div className="flex items-center gap-4 sm:gap-6 p-2 sm:p-4 rounded-lg hover:bg-muted/50 transition-all">
-              <div className="relative w-28 h-28 sm:w-40 sm:h-40 flex-shrink-0">
-                {latestAlbum.image ? (
-                  <img loading="lazy" decoding="async"
-                    src={Array.isArray(latestAlbum.image) ? latestAlbum.image[0] : latestAlbum.image}
-                    alt={localizeName(latestAlbum.title, language)}
-                    className="w-full h-full object-cover rounded-lg shadow-2xl"
-                  />
-                ) : (
-                  <div className="w-full h-full bg-card rounded-lg flex items-center justify-center">
-                    {latestAlbum.format === "cd" ? (
-                      <CDDisc size="sm" spinning={hoveredAlbumId === latestAlbum.id} />
-                    ) : latestAlbum.format === "cassette" ? (
-                      <CassetteTape
-                        size="sm"
-                        spinning={hoveredAlbumId === latestAlbum.id}
-                        cassetteColor={latestAlbum.cassetteColor || "black"}
-                      />
-                    ) : (
-                      <VinylRecord
-                        size="sm"
-                        spinning={hoveredAlbumId === latestAlbum.id}
-                        vinylColor={latestAlbum.vinylColor || "black"}
-                      />
+            <div className="w-20 h-20 shrink-0 overflow-hidden rounded-lg shadow-lg">
+              <Cover album={latestAlbum} alt={localizeName(displayTitle(latestAlbum), language)} />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm text-muted-foreground">{t.latestRelease}</p>
+              <p className="truncate text-xl font-bold">{localizeName(displayTitle(latestAlbum), language)}</p>
+              <p className="truncate text-sm text-muted-foreground">
+                {formatLabel(formatOf(latestAlbum), language)} · {latestAlbum.year}
+              </p>
+            </div>
+            <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+          </Link>
+        )}
+
+        {artistMerch.length > 0 && (
+          <div role="tablist" className="mt-8 flex gap-6">
+            {[["music", t.music], ["merch", t.merchTab]].map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === id}
+                onClick={() => setTab(id)}
+                className={tabClass(activeTab === id)}
+              >
+                {label}
+                {activeTab === id && <span className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-primary" />}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {activeTab === "music" ? (
+          <section className={artistMerch.length > 0 ? "mt-6" : "mt-8"}>
+            <h2 className="mb-4 text-2xl font-bold">{t.discography}</h2>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+              {sortedAlbums.map((album) => (
+                <Link key={album.id} to={`/album/${album.id}`} className="group relative min-w-0">
+                  <div className="relative aspect-square overflow-hidden rounded-lg shadow-lg">
+                    <div className="h-full w-full transition-transform duration-500 group-hover:scale-105">
+                      <Cover album={album} alt={`${localizeName(displayTitle(album), language)} cover`} />
+                    </div>
+                    {album.isNew && (
+                      <span className="absolute right-2 top-2 rounded-full bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground">
+                        {t.newBadge}
+                      </span>
                     )}
                   </div>
-                )}
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm text-muted-foreground mb-1">
-                  {latestAlbum.year}
-                </p>
-                <div className="flex items-center gap-3 mb-2">
-                  <h3
-                    className={`text-xl sm:text-2xl font-bold text-foreground transition-all ${hoveredAlbumId === latestAlbum.id ? 'underline' : ''}`}
-                    style={{
-                      color: hoveredAlbumId === latestAlbum.id
-                        ? getAccentColor(latestAlbum.accentColor)
-                        : undefined
-                    }}
-                  >
-                    {localizeName(displayTitle(latestAlbum), language)}
-                  </h3>
-                  {latestAlbum.isExplicit && (
-                    <span className="text-sm font-bold px-2.5 py-1 bg-gray-400 text-black border border-border rounded flex-shrink-0 select-none">
-                      E
-                    </span>
-                  )}
-                </div>
-              </div>
-            </div>
-          </Link>
-        </div>
-      )}
-
-      <div className="px-4 sm:px-8 py-8 max-w-7xl mx-auto">
-        <h2 className="text-2xl font-bold mb-6">{t.discography}</h2>
-
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-          {sortedAlbums.map((album) => (
-            <Link
-              key={album.id}
-              to={`/album/${album.id}`}
-              className="group relative min-w-0"
-              onMouseEnter={() => setHoveredId(album.id)}
-              onMouseLeave={() => setHoveredId(null)}
-            >
-              {album.isNew && (
-                <span className="absolute top-2 right-2 bg-primary text-primary-foreground text-xs font-bold px-3 py-1 rounded-full z-10">
-                  {t.newBadge}
-                </span>
-              )}
-
-              <div className="relative h-40 flex items-center justify-center mb-4 vinyl-record-container">
-                {album.image ? (
-                  <div className="absolute inset-0 flex items-center justify-start pl-2">
-                    <div className="w-40 h-40 rounded-lg overflow-hidden shadow-xl">
-                      <img loading="lazy" decoding="async"
-                        src={Array.isArray(album.image) ? album.image[0] : album.image}
-                        alt={`${localizeName(displayTitle(album), language)} cover`}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
+                  <div className="mt-3 flex items-start gap-2">
+                    <h3 className="min-w-0 break-words font-semibold leading-snug transition-colors group-hover:text-primary">
+                      {localizeName(displayTitle(album), language)}
+                    </h3>
+                    {album.isExplicit && (
+                      <span className="mt-0.5 shrink-0 select-none rounded bg-gray-400 px-1.5 py-0.5 text-xs font-bold text-black">E</span>
+                    )}
                   </div>
-                ) : null}
-                <div
-                  className={`relative transition-transform duration-500 ease-out ${
-                    hoveredId === album.id ? "translate-x-12" : "translate-x-0"
-                  }`}
-                  style={{ marginLeft: "10px" }}
-                >
-                  {album.format === "cd" ? (
-                    <CDDisc size="sm" spinning={hoveredId === album.id} />
-                  ) : album.format === "cassette" ? (
-                    <CassetteTape
-                      size="sm"
-                      spinning={hoveredId === album.id}
-                      cassetteColor={album.cassetteColor || "black"}
-                    />
-                  ) : (
-                    <VinylRecord
-                      size="sm"
-                      spinning={hoveredId === album.id}
-                      vinylColor={album.vinylColor || "black"}
-                    />
-                  )}
-                </div>
-              </div>
-
-              <div>
-                <div className="flex items-center gap-2 mb-1">
-                  <h3
-                    className={`min-w-0 break-words font-serif text-lg sm:text-xl font-bold text-foreground transition-all ${hoveredId === album.id ? 'underline' : ''}`}
-                    style={{
-                      color: hoveredId === album.id
-                        ? getAccentColor(album.accentColor)
-                        : undefined
-                    }}
-                  >
-                    {localizeName(displayTitle(album), language)}
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {album.year} · {album.price} ₼
+                  </p>
+                </Link>
+              ))}
+            </div>
+          </section>
+        ) : (
+          <section className="mt-6">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+              {artistMerch.map((item) => (
+                <Link key={item.id} to={`/merch/${item.id}`} className="group min-w-0">
+                  <div className="relative aspect-square overflow-hidden rounded-lg bg-card shadow-lg">
+                    {item.image ? (
+                      <img
+                        loading="lazy"
+                        decoding="async"
+                        src={item.image}
+                        alt={localizeName(item.title, language)}
+                        className="h-full w-full object-contain p-2 transition-transform duration-500 group-hover:scale-105"
+                      />
+                    ) : null}
+                    {item.isNew && (
+                      <span className="absolute left-2 top-2 rounded-full bg-black/70 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white backdrop-blur">
+                        {t.newBadge}
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="mt-3 break-words text-sm font-semibold uppercase leading-snug transition-colors group-hover:text-primary">
+                    {localizeName(item.title, language)}
                   </h3>
-                  {album.isExplicit && (
-                    <span className="text-xs font-bold px-2 py-0.5 bg-gray-400 text-black border border-border rounded flex-shrink-0 select-none">
-                      E
-                    </span>
-                  )}
-                </div>
-                <p className="text-sm text-muted-foreground mt-1">{album.year}</p>
-                <p className="text-sm text-muted-foreground mt-1">{album.price} ₼</p>
-              </div>
-            </Link>
-          ))}
-        </div>
+                  <p className="mt-1 text-sm text-muted-foreground">{item.price} ₼</p>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
 
       {showInfo && (
@@ -448,8 +494,6 @@ const ArtistPage = () => {
           </div>
         </div>
       )}
-
-      <div className="h-20" />
     </div>
   );
 };

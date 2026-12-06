@@ -91,11 +91,12 @@ function buildPalette(pixels) {
     const [, , l] = rgbToHsl(avgR / n, avgG / n, avgB / n);
     // Black artwork gets true black, not a washed-out grey
     if (l < 0.22) {
-      return { base: 'hsl(0 0% 0%)', blobs: [hsl(0, 0, 0.1 + l * 0.4), hsl(0, 0, 0.05 + l * 0.3), hsl(0, 0, 0.04 + l * 0.2)] };
+      return { base: 'hsl(0 0% 0%)', accent: hsl(0, 0, 0.26), blobs: [hsl(0, 0, 0.1 + l * 0.4), hsl(0, 0, 0.05 + l * 0.3), hsl(0, 0, 0.04 + l * 0.2)] };
     }
     const tone = clamp(l, 0.12, 0.6);
     return {
       base: hsl(220, 0.06, 0.1),
+      accent: hsl(220, 0.08, 0.3),
       blobs: [hsl(220, 0.07, tone * 0.55 + 0.1), hsl(220, 0.05, tone * 0.45 + 0.08), hsl(220, 0.06, tone * 0.35 + 0.08)],
     };
   }
@@ -110,6 +111,8 @@ function buildPalette(pixels) {
   const [a, b, c] = colors;
   return {
     base: hsl(a.h, clamp(a.s, 0.35, 0.7), 0.12),
+    // button colour: the banner's lead hue, dark enough that white text stays clearly readable
+    accent: hsl(a.h, clamp(a.s, 0.45, 0.8), 0.38),
     blobs: [
       hsl(a.h, clamp(a.s + 0.1, 0.5, 0.85), 0.36),
       hsl(b.h, clamp(b.s + 0.05, 0.45, 0.8), 0.44),
