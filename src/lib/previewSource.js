@@ -5,6 +5,7 @@
 // Returns { url, start } or null when nothing is available.
 
 import { fetchAlbumDataForCatalogAlbum } from '../components/spotifyClient.js';
+import appleAlbumData from '../data/appleAlbumData.json';
 
 const norm = (s) =>
   String(s || '')
@@ -47,6 +48,21 @@ async function fromItunes(album) {
   return hit ? { url: hit.previewUrl, start: 0 } : null;
 }
 
+// The album's own page on Apple Music (id found by scripts/fetch-apple-album-data.mjs): the lookup API lists its
+// tracks with 30-second clips. More reliable than a text search, and it knows brand-new releases.
+async function fromAppleId(album) {
+  const id = appleAlbumData[album.id]?.appleId;
+  if (!id) return null;
+  const res = await fetch(`https://itunes.apple.com/lookup?id=${id}&entity=song&limit=200`);
+  if (!res.ok) return null;
+  const { results = [] } = await res.json();
+  const clips = results.filter((r) => r.previewUrl);
+  if (!clips.length) return null;
+  // a clip from the first few tracks, so the same album doesn't always play the same song
+  const pick = clips[Math.floor(Math.random() * Math.min(3, clips.length))];
+  return { url: pick.previewUrl, start: 0 };
+}
+
 async function fromSpotify(album) {
   const data = await fetchAlbumDataForCatalogAlbum(album);
   const track = data?.tracklist?.find((t) => t.preview);
@@ -63,7 +79,7 @@ export async function findPreview(album) {
   if (cached !== undefined) return cached;
 
   let found = null;
-  for (const source of [fromItunes, fromSpotify]) {
+  for (const source of [fromAppleId, fromItunes, fromSpotify]) {
     try {
       found = await source(album);
     } catch {

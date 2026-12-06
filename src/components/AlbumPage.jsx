@@ -195,9 +195,7 @@ const AlbumPageInner = ({ album, editions, onFormat }) => {
   // animated cover win where Apple has them. Our own description / animated cover are the fallback.
   const apple = appleAlbumData[album.id];
   const ownAbout = album.description ? String(localizeText(album.description, language)) : "";
-  const aboutText =
-    language === "ru" ? apple?.notes?.ru || apple?.notes?.en || ownAbout
-    : apple?.notes?.en || ownAbout;
+  const aboutText = apple?.notes?.[language] || apple?.notes?.en || ownAbout;
   const appleCover = apple?.video?.square
     ? { url: apple.video.square, poster: apple.video.squareFrame?.replace("{w}x{h}{c}.{f}", "1200x1200cc.jpg"), hls: true }
     : null;

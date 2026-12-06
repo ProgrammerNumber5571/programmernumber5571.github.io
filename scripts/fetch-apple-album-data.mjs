@@ -1,5 +1,6 @@
 // Looks up every album of the catalogue on Apple Music and saves what its page offers to
 // src/data/appleAlbumData.json, keyed by the album's id in Albums.jsx:
+//   appleId - the album's id on Apple Music (used to find preview clips)
 //   notes - Apple's editorial "About" text: { en, ru } (ru only when Apple has its own Russian text)
 //   video - the animated cover, if any: { square, squareFrame } (HLS .m3u8 URL and a still frame template)
 // Albums that are not found on Apple Music, or have neither, are left out.
@@ -92,7 +93,8 @@ async function lookup({ title, artists }) {
   if (!url) return null;
   const page = await pageData(url, 'en');
   if (!page) return null;
-  const entry = {};
+  // appleId: lets the site look up the album's 30-second preview clips (iTunes lookup API)
+  const entry = { appleId: url.match(/\/(\d+)$/)?.[1] };
 
   const en = findKey(page, 'paragraphText');
   if (typeof en === 'string') {
@@ -109,7 +111,15 @@ async function lookup({ title, artists }) {
   const square = findKey(page, 'motionDetailSquare');
   if (square?.video) entry.video = { square: square.video, squareFrame: square.previewFrame?.url };
 
-  return Object.keys(entry).length ? entry : null;
+  return entry.appleId ? entry : null;
+}
+
+// translations made by translate-apple-texts.mjs survive a refresh while Apple's English text is unchanged
+let previous = {};
+try {
+  previous = JSON.parse(readFileSync('src/data/appleAlbumData.json', 'utf8'));
+} catch {
+  /* first run */
 }
 
 const result = {};
@@ -117,7 +127,13 @@ let notFound = 0;
 for (const album of albums) {
   try {
     const entry = await lookup(album);
-    if (entry) result[album.id] = entry;
+    if (entry) {
+      const old = previous[album.id]?.notes;
+      if (entry.notes && old && old.en === entry.notes.en) {
+        for (const lang of ['ru', 'az']) if (!entry.notes[lang] && old[lang]) entry.notes[lang] = old[lang];
+      }
+      result[album.id] = entry;
+    }
     else notFound++;
   } catch (e) {
     console.log(`#${album.id} ${album.title}: ${e.message}`);

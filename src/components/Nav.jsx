@@ -6,6 +6,7 @@ import { CartSidebar } from "./CartSidebar";
 import { Button } from "./ui/Button";
 import { Search, ShoppingBag } from "lucide-react";
 import { UserMenu } from "./userMenu";
+import { NotificationsMenu } from "./NotificationsMenu.jsx";
 import { SearchEngine } from "./SearchEngine";
 import { useLanguage } from "./LanguageContext.jsx";
 
@@ -120,6 +121,9 @@ export const Nav = ({ albums }) => {
                   </span>
                 )}
               </Button>
+
+              {/* Notifications: new releases and merch from the artists the visitor follows */}
+              <NotificationsMenu />
 
               {/* User menu */}
               {/* On phones the Profile tab in the bottom bar replaces this */}

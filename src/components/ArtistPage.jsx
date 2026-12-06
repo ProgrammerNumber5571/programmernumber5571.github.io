@@ -135,13 +135,10 @@ const ArtistPage = () => {
   const logoUrl = apple?.logo && !logoError ? fill(apple.logo, "900x300bb.png") : null;
   const artistBanner = bannerFromUrl || artistProfile.banner;
   const artistProfileImage = profileFromUrl || artistProfile.profileImage;
-  // "About": Apple Music's text (Russian where Apple has one). Apple has no Azerbaijani, so that language keeps
-  // our own translation and only falls back to Apple's English; no Apple text at all -> our own.
+  // "About": Apple Music's text in the chosen language (Apple's own Russian where it has one, otherwise a machine
+  // translation from scripts/translate-apple-texts.mjs), falling back to English, then to our own text.
   const ownAbout = artistProfile.description ? localizeText(artistProfile.description, language) : "";
-  const aboutText =
-    language === "ru" ? apple?.bio?.ru || apple?.bio?.en || ownAbout
-    : language === "az" ? (artistProfile.description?.az || apple?.bio?.en || ownAbout)
-    : apple?.bio?.en || ownAbout;
+  const aboutText = apple?.bio?.[language] || apple?.bio?.en || ownAbout;
   // the round profile picture in the info card: Apple Music's, else our own
   const modalImage = !profileFromUrl && !appleError ? appleProfileImage(artist, 240) : null;
   // the photo at the top: Apple Music's, else the banner, else the profile picture (also when one fails to load)

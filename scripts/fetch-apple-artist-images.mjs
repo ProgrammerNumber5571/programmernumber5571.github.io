@@ -85,12 +85,26 @@ async function lookup(name) {
   return { entry };
 }
 
+// translations made by translate-apple-texts.mjs survive a refresh while Apple's English text is unchanged
+let previous = {};
+try {
+  previous = JSON.parse(readFileSync('src/data/appleArtistImages.json', 'utf8'));
+} catch {
+  /* first run */
+}
+
 const result = {};
 const missing = [];
 for (const name of [...names].sort()) {
   try {
     const { entry, error } = await lookup(name);
-    if (entry) result[name] = entry;
+    if (entry) {
+      const old = previous[name]?.bio;
+      if (entry.bio && old && old.en === entry.bio.en) {
+        for (const lang of ['ru', 'az']) if (!entry.bio[lang] && old[lang]) entry.bio[lang] = old[lang];
+      }
+      result[name] = entry;
+    }
     else missing.push(`${name}: ${error}`);
   } catch (e) {
     missing.push(`${name}: ${e.message}`);
