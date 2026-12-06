@@ -59,6 +59,7 @@
     "dotenv": "^17.2.3",
     "embla-carousel-react": "^8.6.0",
     "firebase": "^12.18.0",
+    "hls.js": "^1.7.4",
     "i18next": "^25.7.4",
     "input-otp": "^1.4.2",
     "lucide-react": "^0.562.0",

@@ -10,6 +10,9 @@ import { usePageTitle } from "./usePageTitle.js";
 import { displayTitle, formatLabel, formatOf, groupEditions } from "../lib/editions.js";
 import { localizeName } from '../lib/catalogNames.js';
 import { useCoverPalette } from "../lib/coverPalette.js";
+import appleArtistImages from "../data/appleArtistImages.json";
+import { appleProfileImage } from "../lib/artistImages.js";
+import { HeroVideo } from "./HeroVideo.jsx";
 import { useFollows } from "./FollowsSystem.jsx";
 import { toast } from "sonner";
 
@@ -38,6 +41,9 @@ const ArtistPage = () => {
   const { t, language } = useLanguage();
   const navigate = useNavigate();
   const { isFollowing, follow, unfollow, guestEmail, isSignedIn } = useFollows();
+  const [appleError, setAppleError] = useState(false);
+  const [videoError, setVideoError] = useState(false);
+  const [logoError, setLogoError] = useState(false);
   const [askEmail, setAskEmail] = useState(false);
   const [email, setEmail] = useState("");
   const [tab, setTab] = useState("music");
@@ -113,10 +119,35 @@ const ArtistPage = () => {
   const bannerFromUrl = urlParams.get('banner');
   const profileFromUrl = urlParams.get('profile');
 
+  // the artist's picture from Apple Music (scripts/fetch-apple-artist-images.mjs fills the list)
+  const apple = appleArtistImages[artist];
+  const fill = (template, size) => template?.replace("{w}x{h}{c}.{f}", size);
+  const appleImage = apple?.image && !appleError ? fill(apple.image, "1400x1400cc.jpg") : null;
+  // Apple's animated banner (if the artist has one): the square cut on phones, the wide one on larger screens
+  const phone = typeof window !== "undefined" && window.innerWidth < 768;
+  const reduceMotion = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const motionKind = apple?.video && !videoError && !reduceMotion && !bannerFromUrl && !profileFromUrl
+    ? (phone ? apple.video.square && "square" : apple.video.wide && "wide") || (apple.video.square ? "square" : apple.video.wide ? "wide" : null)
+    : null;
+  const heroVideo = motionKind ? apple.video[motionKind] : null;
+  const heroPoster = motionKind ? fill(apple.video[`${motionKind}Frame`], motionKind === "square" ? "1200x1200cc.jpg" : "1920x1080cc.jpg") : null;
+  // the artist's own logo (white on transparent), shown in place of the name
+  const logoUrl = apple?.logo && !logoError ? fill(apple.logo, "900x300bb.png") : null;
   const artistBanner = bannerFromUrl || artistProfile.banner;
   const artistProfileImage = profileFromUrl || artistProfile.profileImage;
-  // the photo at the top: the banner, or the profile picture when there is no banner (or it fails to load)
-  const heroImage = artistBanner && !bannerError ? artistBanner : artistProfileImage && !profileError ? artistProfileImage : null;
+  // "About": Apple Music's text (Russian where Apple has one). Apple has no Azerbaijani, so that language keeps
+  // our own translation and only falls back to Apple's English; no Apple text at all -> our own.
+  const ownAbout = artistProfile.description ? localizeText(artistProfile.description, language) : "";
+  const aboutText =
+    language === "ru" ? apple?.bio?.ru || apple?.bio?.en || ownAbout
+    : language === "az" ? (artistProfile.description?.az || apple?.bio?.en || ownAbout)
+    : apple?.bio?.en || ownAbout;
+  // the round profile picture in the info card: Apple Music's, else our own
+  const modalImage = !profileFromUrl && !appleError ? appleProfileImage(artist, 240) : null;
+  // the photo at the top: Apple Music's, else the banner, else the profile picture (also when one fails to load)
+  const heroImage = bannerFromUrl || profileFromUrl
+    ? (artistBanner && !bannerError ? artistBanner : artistProfileImage && !profileError ? artistProfileImage : null)
+    : appleImage || (artistBanner && !bannerError ? artistBanner : artistProfileImage && !profileError ? artistProfileImage : null);
   // the page takes on the photo's colours (see lib/coverPalette.js), like the album page does with its cover
   const palette = useCoverPalette(heroImage);
 
@@ -232,13 +263,22 @@ const ArtistPage = () => {
             maskImage: 'linear-gradient(to bottom, #000 55%, transparent 100%)',
           }}
         >
-          {heroImage ? (
+          {heroVideo ? (
+            <HeroVideo
+              src={heroVideo}
+              poster={heroPoster || heroImage}
+              className="w-full h-full object-cover object-[50%_20%]"
+              onFail={() => setVideoError(true)}
+            />
+          ) : heroImage ? (
             <img
               decoding="async"
               src={heroImage}
               alt={artist}
               className="w-full h-full object-cover object-[50%_20%]"
-              onError={() => (heroImage === artistBanner ? setBannerError(true) : setProfileError(true))}
+              onError={() =>
+                heroImage === appleImage ? setAppleError(true) : heroImage === artistBanner ? setBannerError(true) : setProfileError(true)
+              }
             />
           ) : (
             <div className="w-full h-full bg-gradient-to-b from-muted via-card to-background" />
@@ -247,7 +287,20 @@ const ArtistPage = () => {
         </div>
 
         <h1 className="absolute inset-x-0 bottom-3 px-5 text-center text-5xl sm:text-6xl md:text-7xl font-black tracking-tight break-words leading-[1.05] drop-shadow-[0_2px_14px_rgba(0,0,0,0.55)] [.light_&]:drop-shadow-none">
-          {artist}
+          {logoUrl ? (
+            <>
+              <img
+                src={logoUrl}
+                alt=""
+                decoding="async"
+                className="mx-auto max-h-24 w-auto max-w-[85%] object-contain md:max-h-32 drop-shadow-[0_2px_14px_rgba(0,0,0,0.6)]"
+                onError={() => setLogoError(true)}
+              />
+              <span className="sr-only">{artist}</span>
+            </>
+          ) : (
+            artist
+          )}
         </h1>
       </header>
 
@@ -448,11 +501,12 @@ const ArtistPage = () => {
             )}
             <div className="relative p-8">
               <div className="flex items-center gap-4 mb-6">
-                {artistProfileImage && !profileError && (
+                {(modalImage || (artistProfileImage && !profileError)) && (
                   <img decoding="async"
-                    src={artistProfileImage}
+                    src={modalImage || artistProfileImage}
                     alt={artist}
                     className="w-16 h-16 rounded-full object-cover flex-shrink-0"
+                    onError={() => (modalImage ? setAppleError(true) : setProfileError(true))}
                   />
                 )}
                 <div>
@@ -494,10 +548,8 @@ const ArtistPage = () => {
               <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-2">
                 {t.description}
               </h3>
-              <p className="text-muted-foreground leading-relaxed">
-                {artistProfile.description
-                  ? localizeText(artistProfile.description, language)
-                  : t.artistNoDescription}
+              <p className="text-muted-foreground leading-relaxed whitespace-pre-line">
+                {aboutText || t.artistNoDescription}
               </p>
             </div>
           </div>

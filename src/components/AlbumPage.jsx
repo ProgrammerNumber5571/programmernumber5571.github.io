@@ -21,6 +21,9 @@ import { formatLabel, formatOf, getEditions } from '../lib/editions.js';
 import { isVideoUrl, posterFor } from '../lib/imageUrls.js';
 import { GalleryLine } from './GalleryLine.jsx';
 import { localizeName } from '../lib/catalogNames.js';
+import { appleProfileImage } from '../lib/artistImages.js';
+import appleAlbumData from '../data/appleAlbumData.json';
+import { HeroVideo } from './HeroVideo.jsx';
 import { artistProfiles } from './ArtistProfiles.jsx';
 
 // Descriptions longer than this are cut off; clicking one opens the full text with the album's details
@@ -180,7 +183,7 @@ const AlbumPageInner = ({ album, editions, onFormat }) => {
   const label = spotifyData?.label || album?.label;
 
   const artistList = getArtistList(album);
-  const profileImage = artistProfiles[artistList[0]]?.profileImage;
+  const profileImage = appleProfileImage(artistList[0], 120) || artistProfiles[artistList[0]]?.profileImage;
   const metaParts = [
     releaseDate ? localizeReleaseDate(releaseDate, language) : album.year,
     tracklist.length > 0 ? `${tracklist.length} ${t.tracklist}` : null,
@@ -188,10 +191,25 @@ const AlbumPageInner = ({ album, editions, onFormat }) => {
   ].filter(Boolean);
   const staticCovers = Array.isArray(album.image) ? album.image : album.image ? [album.image] : [];
 
+  // Apple Music data (scripts/fetch-apple-album-data.mjs): its editorial text, and its animated cover for records
+  // that don't have one of ours. Apple's text is English (Russian only for some): where we have our own
+  // translation for a language and Apple has none in it, ours is kept.
+  const apple = appleAlbumData[album.id];
+  const ownAbout = album.description ? String(localizeText(album.description, language)) : "";
+  const aboutText =
+    language === "en" ? apple?.notes?.en || ownAbout
+    : language === "ru" ? apple?.notes?.ru || ownAbout || apple?.notes?.en || ""
+    : ownAbout || apple?.notes?.en || "";
+  const appleCover = !album.animatedCover && apple?.video?.square
+    ? { url: apple.video.square, poster: apple.video.squareFrame?.replace("{w}x{h}{c}.{f}", "1200x1200cc.jpg"), hls: true }
+    : null;
+
   const galleryImages = [
     ...(album.animatedCover
       ? [{ url: showAnimated ? album.animatedCover : staticCovers[0], type: "cover" }]
-      : staticCovers.length ? [{ url: staticCovers[0], type: "cover" }] : []),
+      : appleCover && showAnimated
+        ? [{ ...appleCover, type: "cover" }]
+        : staticCovers.length ? [{ url: staticCovers[0], type: "cover" }] : []),
     ...staticCovers.slice(album.animatedCover ? 1 : 1).map(url => ({ url, type: "cover" })),
     ...(album.vinylImages || []).map(url => ({ url, type: "vinyl" })),
     ...(Array.isArray(album.tracklistImage)
@@ -203,6 +221,9 @@ const AlbumPageInner = ({ album, editions, onFormat }) => {
   ];
 
   const currentImage = galleryImages[selectedImage]?.url;
+  const currentItem = galleryImages[selectedImage];
+  // the gallery line measures a picture, so for a stream it gets the still frame
+  const lineImage = currentItem?.hls ? currentItem.poster : currentImage;
 
   // Optimistic: the item appears immediately; Firestore persistence runs in
   // the background (its promise can hang indefinitely when the DB is
@@ -404,7 +425,15 @@ const AlbumPageInner = ({ album, editions, onFormat }) => {
             }}
             className="order-1 touch-pan-y relative aspect-square max-md:-mx-6 max-md:w-auto md:w-full max-md:rounded-none max-md:border-0 md:rounded-2xl overflow-hidden md:shadow-2xl group bg-card md:border border-border">
             {currentImage && !imageError ? (
-              isVideoUrl(currentImage) ? (
+              currentItem?.hls ? (
+                <HeroVideo
+                  key={currentImage}
+                  src={currentImage}
+                  poster={currentItem.poster}
+                  className="w-full h-full object-contain"
+                  onFail={() => setShowAnimated(false)}
+                />
+              ) : isVideoUrl(currentImage) ? (
                 <video
                   key={currentImage}
                   src={currentImage}
@@ -429,7 +458,7 @@ const AlbumPageInner = ({ album, editions, onFormat }) => {
               <div className="w-full h-full flex items-center justify-center">{t.imageNotLoaded}</div>
             )}
 
-            <GalleryLine url={currentImage} index={selectedImage} count={galleryImages.length} label={t.images} />
+            <GalleryLine url={lineImage}index={selectedImage} count={galleryImages.length} label={t.images} />
 
             {selectedImage > 0 && (
               <button onClick={() => { setImageError(false); setSelectedImage(s => s - 1); }} className="lg-btn lg-btn-lib lg-btn-clear lg-btn-media absolute left-4 top-1/2 max-md:top-[32%] -translate-y-1/2 bg-black/70 p-3 rounded-full text-white md:opacity-0 group-hover:opacity-100 transition-all z-10"><ChevronLeft /></button>
@@ -438,7 +467,7 @@ const AlbumPageInner = ({ album, editions, onFormat }) => {
               <button onClick={() => { setImageError(false); setSelectedImage(s => s + 1); }} className="lg-btn lg-btn-lib lg-btn-clear lg-btn-media absolute right-4 top-1/2 max-md:top-[32%] -translate-y-1/2 bg-black/70 p-3 rounded-full text-white md:opacity-0 group-hover:opacity-100 transition-all z-10"><ChevronRight /></button>
             )}
 
-            {album.animatedCover && selectedImage === 0 && (
+            {(album.animatedCover || appleCover) && selectedImage === 0 && (
               <button onClick={() => setShowAnimated(!showAnimated)} className="lg-btn lg-btn-lib lg-btn-clear lg-btn-media absolute top-4 right-4 bg-black/60 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-black/80 transition-all z-20">
                 {showAnimated ? `📹 ${t.animated}` : `🖼️ ${t.static}`}
               </button>
@@ -537,7 +566,7 @@ const AlbumPageInner = ({ album, editions, onFormat }) => {
             ))}
           </div>
 
-          {showDetails && album.description && (
+          {showDetails && aboutText && (
             <div
               className={`fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm ${detailsClosing ? "details-out" : "details-in"}`}
               onClick={closeDetails}
@@ -578,7 +607,7 @@ const AlbumPageInner = ({ album, editions, onFormat }) => {
                   </div>
                 </div>
                 <hr className="my-4 border-border" />
-                <p className="text-base leading-relaxed whitespace-pre-line">{localizeText(album.description, language)}</p>
+                <p className="text-base leading-relaxed whitespace-pre-line">{aboutText}</p>
                 <hr className="my-4 border-border" />
                 <div className="flex flex-wrap items-center gap-2">
                   {album.genre && <span className="lg-pill"><Mic className="w-3.5 h-3.5" />{album.genre}</span>}
@@ -609,8 +638,8 @@ const AlbumPageInner = ({ album, editions, onFormat }) => {
                   )}
                 </div>
 
-                {album.description && (() => {
-                  const full = String(localizeText(album.description, language));
+                {aboutText && (() => {
+                  const full = aboutText;
                   const long = full.length > DESCRIPTION_LIMIT;
                   const short = long ? full.slice(0, DESCRIPTION_LIMIT).replace(/\s+\S*$/, "") + "…" : full;
                   return (

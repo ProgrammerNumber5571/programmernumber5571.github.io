@@ -4,6 +4,7 @@ import { ShoppingCart, SlidersHorizontal, X, ChevronDown } from "lucide-react";
 import { Merch, MerchCategories } from "./Merch.jsx";
 import { artistProfiles } from "./ArtistProfiles.jsx";
 import { useLanguage } from "./LanguageContext.jsx";
+import { appleProfileImage } from '../lib/artistImages.js';
 import { localizeName } from '../lib/catalogNames.js';
 
 // Category names in the data are inconsistently cased ("ANTAGONIST 2.0" vs
@@ -72,7 +73,7 @@ export const MerchCollectionsPage = () => {
   const heroImage = heroProfile?.merchBanner || heroProfile?.banner || null;
   const heroTitle = artistFilter !== "All" ? artistFilter : selectedCategory || t.merchCollection;
 
-  const avatarFor = (item) => artistProfiles[item.artist[0]]?.profileImage;
+  const avatarFor = (item) => appleProfileImage(item.artist[0], 120) || artistProfiles[item.artist[0]]?.profileImage;
 
   const ProductImage = ({ item, featured }) =>
     item.image ? (
