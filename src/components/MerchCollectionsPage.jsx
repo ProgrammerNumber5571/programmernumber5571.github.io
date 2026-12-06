@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ShoppingCart, SlidersHorizontal, X, ChevronDown } from "lucide-react";
 import { Merch, MerchCategories } from "./Merch.jsx";
 import { artistProfiles } from "./ArtistProfiles.jsx";
@@ -19,7 +19,14 @@ const chip =
 export const MerchCollectionsPage = () => {
   const { t, language } = useLanguage();
   const navigate = useNavigate();
-  const [artistFilter, setArtistFilter] = useState("All");
+  // /merch?artist=Name opens the shop already filtered to that artist (the "all merch" button on artist pages)
+  const [searchParams] = useSearchParams();
+  const [artistFilter, setArtistFilter] = useState(() => {
+    const wanted = (searchParams.get("artist") || "").trim().toLowerCase();
+    if (!wanted) return "All";
+    const names = Merch.flatMap((item) => [].concat(item.artist).flatMap((a) => String(a).split("&").map((s) => s.trim())));
+    return names.find((n) => n.toLowerCase() === wanted) || "All";
+  });
   const [yearFilter, setYearFilter] = useState("All");
   const [sortOrder, setSortOrder] = useState("none");
   const [showFilters, setShowFilters] = useState(false);

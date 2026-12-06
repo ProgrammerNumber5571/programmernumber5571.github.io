@@ -31,6 +31,8 @@ const Cover = ({ album, alt }) => {
 const roundButton =
   "lg-btn lg-btn-lib lg-btn-clear shrink-0 rounded-full flex items-center justify-center transition-colors";
 
+const MERCH_PREVIEW_LIMIT = 7;
+
 const ArtistPage = () => {
   const { artistName } = useParams();
   const { t, language } = useLanguage();
@@ -386,7 +388,7 @@ const ArtistPage = () => {
         ) : (
           <section className="mt-6">
             <div className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-              {artistMerch.map((item) => (
+              {artistMerch.slice(0, MERCH_PREVIEW_LIMIT).map((item) => (
                 <Link key={item.id} to={`/merch/${item.id}`} className="group min-w-0">
                   <div className="relative aspect-square overflow-hidden rounded-lg bg-card shadow-lg">
                     {item.image ? (
@@ -411,6 +413,13 @@ const ArtistPage = () => {
                 </Link>
               ))}
             </div>
+            {/* only the first few are shown here; the shop page has the artist's full catalogue */}
+            <Button asChild size="lg" variant="outline" className="mx-auto mt-8 flex h-12 w-full max-w-xs gap-2 rounded-full font-bold">
+              <Link to={`/merch?artist=${encodeURIComponent(artist)}`}>
+                {t.allMerchOf} {artist}
+                <ChevronRight className="h-4 w-4" />
+              </Link>
+            </Button>
           </section>
         )}
       </div>

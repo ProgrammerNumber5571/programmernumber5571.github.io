@@ -4,14 +4,12 @@ import { useShopifyCart } from "../contexts/Shopifycartcontext";
 import { CartSidebar } from "./CartSidebar";
 
 import { Button } from "./ui/Button";
-import { Search, ShoppingBag, Heart } from "lucide-react";
+import { Search, ShoppingBag } from "lucide-react";
 import { UserMenu } from "./userMenu";
 import { SearchEngine } from "./SearchEngine";
-import { useFavorites } from "./FavoritesSystem";
 import { useLanguage } from "./LanguageContext.jsx";
 
 export const Nav = ({ albums }) => {
-  const { favoritesCount } = useFavorites();
   const { cartCount } = useShopifyCart();
   const { t } = useLanguage();
   const [showSearch, setShowSearch] = useState(false);
@@ -38,7 +36,7 @@ export const Nav = ({ albums }) => {
   const navLinks = [
     { name: t.navNew, id: "new" },
     { name: t.navGenres, id: "genres" },
-    { name: t.tabProfile, to: "/account" },
+    { name: t.merchTab, to: "/merch" },
     { name: t.navAbout, id: "about" },
   ];
 
@@ -121,16 +119,6 @@ export const Nav = ({ albums }) => {
                     {cartCount}
                   </span>
                 )}
-              </Button>
-
-              {/* Favorites (on phones this lives in the menu: the bar is too narrow for every icon) */}
-              <Button variant="ghost" size="icon" className="hidden md:inline-flex text-foreground relative" asChild>
-                <Link to="/favorites" aria-label={t.favoritesTitle}>
-                  <Heart className="w-5 h-5" />
-                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-primary text-primary-foreground text-xs rounded-full flex items-center justify-center">
-                    {favoritesCount}
-                  </span>
-                </Link>
               </Button>
 
               {/* User menu */}
