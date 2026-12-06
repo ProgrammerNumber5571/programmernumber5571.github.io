@@ -4,13 +4,15 @@ import { useShopifyCart } from "../contexts/Shopifycartcontext";
 import { CartSidebar } from "./CartSidebar";
 
 import { Button } from "./ui/Button";
-import { Search, ShoppingBag } from "lucide-react";
+import { Search, ShoppingBag, Heart } from "lucide-react";
+import { useFavorites } from "./FavoritesSystem";
 import { UserMenu } from "./userMenu";
 import { NotificationsMenu } from "./NotificationsMenu.jsx";
 import { SearchEngine } from "./SearchEngine";
 import { useLanguage } from "./LanguageContext.jsx";
 
 export const Nav = ({ albums }) => {
+  const { favoritesCount } = useFavorites();
   const { cartCount } = useShopifyCart();
   const { t } = useLanguage();
   const [showSearch, setShowSearch] = useState(false);
@@ -120,6 +122,18 @@ export const Nav = ({ albums }) => {
                     {cartCount}
                   </span>
                 )}
+              </Button>
+
+              {/* Favorites (also on phones: just a heart and a bell fit beside the logo) */}
+              <Button variant="ghost" size="icon" className="text-foreground relative" asChild>
+                <Link to="/favorites" aria-label={t.favoritesTitle}>
+                  <Heart className="w-5 h-5" />
+                  {favoritesCount > 0 && (
+                    <span className="absolute -top-1 -right-1 w-4 h-4 bg-primary text-primary-foreground text-xs rounded-full flex items-center justify-center">
+                      {favoritesCount}
+                    </span>
+                  )}
+                </Link>
               </Button>
 
               {/* Notifications: new releases and merch from the artists the visitor follows */}
