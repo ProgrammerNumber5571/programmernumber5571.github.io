@@ -1,6 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Home, Search, Heart, ShoppingBag, User } from "lucide-react";
+import { Home, Search, Heart, Bell, ShoppingBag, User } from "lucide-react";
+import { NotificationsPanel, useDismiss, useNotifications } from "./NotificationsMenu.jsx";
 import { useFavorites } from "./FavoritesSystem";
 import { useShopifyCart } from "../contexts/Shopifycartcontext";
 import { useLanguage } from "./LanguageContext.jsx";
@@ -10,7 +11,7 @@ const HIDDEN_ON = ["/login", "/signup", "/forgot-password"];
 
 const matches = (pathname, to) => (to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(`${to}/`));
 
-// Bottom tab bar, phones only: Home / Search / Favorites / Cart / Profile.
+// Bottom tab bar, phones only: Home / Search / Favorites / Notifications / Cart / Profile.
 // One highlight pill glides from tab to tab with a springy overshoot (like iOS tab bars) instead of
 // each tab switching its own background. While the bar is on screen <html> gets "has-tabbar", which
 // reserves room for it (see --tabbar-h in index.css) so page content and the album page's price bar
@@ -27,14 +28,27 @@ export const MobileTabBar = () => {
     return () => document.documentElement.classList.remove("has-tabbar");
   }, [visible]);
 
+  // The bell is not a page: it opens the notifications as a sheet above the dock
+  const notifications = useNotifications();
+  const [notifOpen, setNotifOpen] = useState(false);
+  const sheetRef = useRef(null);
+  const bellRef = useRef(null);
+  const insideNotifications = useMemo(
+    () => ({ current: { contains: (node) => sheetRef.current?.contains(node) || bellRef.current?.contains(node) } }),
+    []
+  );
+  useDismiss(notifOpen, () => setNotifOpen(false), insideNotifications);
+  useEffect(() => setNotifOpen(false), [pathname]);
+
   const tabs = [
-    { to: "/", icon: Home, label: t.tabHome },
-    { to: "/search", icon: Search, label: t.tabSearch },
-    { to: "/favorites", icon: Heart, label: t.tabFavorites, count: favoritesCount },
-    { to: "/cart", icon: ShoppingBag, label: t.tabCart, count: cartCount },
-    { to: "/account", icon: User, label: t.tabProfile },
+    { id: "home", to: "/", icon: Home, label: t.tabHome },
+    { id: "search", to: "/search", icon: Search, label: t.tabSearch },
+    { id: "favorites", to: "/favorites", icon: Heart, label: t.tabFavorites, count: favoritesCount },
+    { id: "notifications", icon: Bell, label: t.notifications, count: notifications.unread, onPress: () => setNotifOpen((o) => !o) },
+    { id: "cart", to: "/cart", icon: ShoppingBag, label: t.tabCart, count: cartCount },
+    { id: "account", to: "/account", icon: User, label: t.tabProfile },
   ];
-  const activeIndex = tabs.findIndex((tab) => matches(pathname, tab.to));
+  const activeIndex = tabs.findIndex((tab) => tab.to && matches(pathname, tab.to));
 
   const listRef = useRef(null);
   const itemRefs = useRef([]);
@@ -102,6 +116,16 @@ export const MobileTabBar = () => {
   if (!visible) return null;
 
   return (
+    <>
+    {notifOpen && (
+      <div
+        ref={sheetRef}
+        className="md:hidden fixed left-3 right-3 z-50"
+        style={{ bottom: "calc(5.25rem + env(safe-area-inset-bottom))" }}
+      >
+        <NotificationsPanel notifications={notifications} onClose={() => setNotifOpen(false)} className="max-h-[60svh]" />
+      </div>
+    )}
     <nav
       aria-label="Main"
       // An opted-in Liquid Glass lens (refraction + rim light, see liquidGlass.js). It is positioned inline
@@ -133,15 +157,18 @@ export const MobileTabBar = () => {
             transition: settled && !morphing ? undefined : "none",
           }}
         />
-        {tabs.map(({ to, icon: Icon, label, count }, i) => {
-          const active = i === activeIndex;
+        {tabs.map(({ id, to, icon: Icon, label, count, onPress }, i) => {
+          const active = i === activeIndex || (id === "notifications" && notifOpen);
+          const Tab = onPress ? "button" : Link;
+          const tabProps = onPress
+            ? { type: "button", onClick: onPress, ref: bellRef, "aria-expanded": notifOpen }
+            : { to, "aria-current": active ? "page" : undefined };
           return (
-            <li key={to} ref={(el) => (itemRefs.current[i] = el)} className="relative flex-1 min-w-0">
-              <Link
-                to={to}
-                aria-current={active ? "page" : undefined}
+            <li key={id} ref={(el) => (itemRefs.current[i] = el)} className="relative flex-1 min-w-0">
+              <Tab
+                {...tabProps}
                 aria-label={label}
-                className={`flex flex-col items-center justify-center rounded-full text-[11px] font-semibold leading-none transition-[color,padding] duration-300 ${
+                className={`w-full flex flex-col items-center justify-center rounded-full text-[11px] font-semibold leading-none transition-[color,padding] duration-300 ${
                   compact ? "py-2" : "gap-1 py-2"
                 } ${active ? "text-primary" : "text-muted-foreground"}`}
               >
@@ -161,11 +188,12 @@ export const MobileTabBar = () => {
                 >
                   {label}
                 </span>
-              </Link>
+              </Tab>
             </li>
           );
         })}
       </ul>
     </nav>
+    </>
   );
 };

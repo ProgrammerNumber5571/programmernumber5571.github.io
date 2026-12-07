@@ -20,14 +20,12 @@ const readSeen = () => {
   }
 };
 
-// The bell in the top bar. Its list is built from the artists the visitor follows: their new releases and
-// their new merch from the catalogue. (Email / push delivery of the same events is separate: see FollowsSystem.)
-export const NotificationsMenu = () => {
+// The notifications, built from the artists the visitor follows: their new releases and their new merch from
+// the catalogue. (Email / push delivery of the same events is separate: see FollowsSystem.)
+export function useNotifications() {
   const { t, language } = useLanguage();
   const { followed } = useFollows();
-  const [open, setOpen] = useState(false);
   const [seen, setSeen] = useState(readSeen);
-  const ref = useRef(null);
 
   const items = useMemo(
     () =>
@@ -70,22 +68,99 @@ export const NotificationsMenu = () => {
     }
   };
 
+  return { items, seen, unread, markSeen };
+}
+
+// Closes on a tap outside (anything outside `ref`) or Escape
+export function useDismiss(open, onClose, ref) {
   useEffect(() => {
-    if (!open) return;
-    const onClickOutside = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    if (!open) return undefined;
+    const onPointer = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) onClose();
     };
-    const onKeyDown = (e) => e.key === "Escape" && setOpen(false);
-    document.addEventListener("mousedown", onClickOutside);
+    const onKeyDown = (e) => e.key === "Escape" && onClose();
+    document.addEventListener("mousedown", onPointer);
+    document.addEventListener("touchstart", onPointer, { passive: true });
     window.addEventListener("keydown", onKeyDown);
     return () => {
-      document.removeEventListener("mousedown", onClickOutside);
+      document.removeEventListener("mousedown", onPointer);
+      document.removeEventListener("touchstart", onPointer);
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [open]);
+  }, [open, onClose, ref]);
+}
+
+// The panel itself: the list (or the empty hint), shared by the top bar's dropdown and the phone dock's sheet
+export const NotificationsPanel = ({ notifications, onClose, className = "" }) => {
+  const { t } = useLanguage();
+  const { items, seen, unread, markSeen } = notifications;
+  return (
+    <div className={`glass-panel overflow-hidden rounded-md border border-border bg-background shadow-lg ${className}`}>
+      <div className="flex items-center justify-between border-b border-border px-4 py-3">
+        <p className="text-sm font-semibold">{t.notifications}</p>
+        {unread > 0 && (
+          <button
+            type="button"
+            onClick={() => markSeen(items.map((i) => i.id))}
+            className="text-xs text-muted-foreground transition-colors hover:text-foreground"
+          >
+            {t.notifMarkAll}
+          </button>
+        )}
+      </div>
+
+      {items.length === 0 ? (
+        <div className="px-4 py-8 text-center">
+          <Bell className="mx-auto mb-2 h-6 w-6 text-muted-foreground" aria-hidden="true" />
+          <p className="text-sm font-medium">{t.notifEmpty}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{t.notifEmptyHint}</p>
+        </div>
+      ) : (
+        <ul className="max-h-[22rem] overflow-y-auto">
+          {items.map((item) => {
+            const isNew = !seen.includes(item.id);
+            return (
+              <li key={item.id}>
+                <Link
+                  to={item.to}
+                  onClick={() => {
+                    markSeen([item.id]);
+                    onClose();
+                  }}
+                  className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-muted"
+                >
+                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-secondary">
+                    {item.kind === "release" ? <Disc3 className="h-4 w-4" /> : <ShoppingBag className="h-4 w-4" />}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-xs text-muted-foreground">
+                      {item.kind === "release" ? t.notifNewRelease : t.notifNewMerch} · {item.artist}
+                    </span>
+                    <span className={`block truncate text-sm ${isNew ? "font-semibold" : ""}`}>{item.title}</span>
+                  </span>
+                  {isNew && <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-destructive" aria-hidden="true" />}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+};
+
+// The bell in the top bar (desktop; on phones it lives in the bottom dock)
+export const NotificationsMenu = () => {
+  const { t } = useLanguage();
+  const notifications = useNotifications();
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  const close = () => setOpen(false);
+  useDismiss(open, close, ref);
+  const { unread } = notifications;
 
   return (
-    <div className="relative" ref={ref}>
+    <div className="relative max-md:hidden" ref={ref}>
       <Button
         variant="ghost"
         size="icon"
@@ -101,60 +176,7 @@ export const NotificationsMenu = () => {
           </span>
         )}
       </Button>
-
-      {open && (
-        <div className="glass-panel absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-md border border-border bg-background shadow-lg">
-          <div className="flex items-center justify-between border-b border-border px-4 py-3">
-            <p className="text-sm font-semibold">{t.notifications}</p>
-            {unread > 0 && (
-              <button
-                type="button"
-                onClick={() => markSeen(items.map((i) => i.id))}
-                className="text-xs text-muted-foreground transition-colors hover:text-foreground"
-              >
-                {t.notifMarkAll}
-              </button>
-            )}
-          </div>
-
-          {items.length === 0 ? (
-            <div className="px-4 py-8 text-center">
-              <Bell className="mx-auto mb-2 h-6 w-6 text-muted-foreground" aria-hidden="true" />
-              <p className="text-sm font-medium">{t.notifEmpty}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{t.notifEmptyHint}</p>
-            </div>
-          ) : (
-            <ul className="max-h-[22rem] overflow-y-auto">
-              {items.map((item) => {
-                const isNew = !seen.includes(item.id);
-                return (
-                  <li key={item.id}>
-                    <Link
-                      to={item.to}
-                      onClick={() => {
-                        markSeen([item.id]);
-                        setOpen(false);
-                      }}
-                      className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-muted"
-                    >
-                      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-secondary">
-                        {item.kind === "release" ? <Disc3 className="h-4 w-4" /> : <ShoppingBag className="h-4 w-4" />}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-xs text-muted-foreground">
-                          {item.kind === "release" ? t.notifNewRelease : t.notifNewMerch} · {item.artist}
-                        </span>
-                        <span className={`block truncate text-sm ${isNew ? "font-semibold" : ""}`}>{item.title}</span>
-                      </span>
-                      {isNew && <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-destructive" aria-hidden="true" />}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
-      )}
+      {open && <NotificationsPanel notifications={notifications} onClose={close} className="absolute right-0 z-50 mt-2 w-80" />}
     </div>
   );
 };

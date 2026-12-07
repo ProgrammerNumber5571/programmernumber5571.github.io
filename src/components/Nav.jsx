@@ -124,8 +124,8 @@ export const Nav = ({ albums }) => {
                 )}
               </Button>
 
-              {/* Favorites (also on phones: just a heart and a bell fit beside the logo) */}
-              <Button variant="ghost" size="icon" className="text-foreground relative" asChild>
+              {/* Favorites (on phones it is a tab in the bottom dock instead) */}
+              <Button variant="ghost" size="icon" className="max-md:hidden text-foreground relative" asChild>
                 <Link to="/favorites" aria-label={t.favoritesTitle}>
                   <Heart className="w-5 h-5" />
                   {favoritesCount > 0 && (
