@@ -1,5 +1,5 @@
 ﻿import { useParams, useNavigate, Link } from "react-router-dom";
-import { ArrowLeft, Bell, BellRing, Check, ChevronRight, Disc3, Info, Share2 } from "lucide-react";
+import { ArrowLeft, Bell, BellRing, Check, ChevronRight, Disc3, Info, Share2, X } from "lucide-react";
 import { albums } from "./Albums.jsx";
 import { Merch } from "./Merch.jsx";
 import { artistProfiles } from "./ArtistProfiles.jsx";
@@ -476,7 +476,7 @@ const ArtistPage = () => {
 
       {showInfo && (
         <div
-          className={`fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 ${infoClosing ? "details-out" : "details-in"}`}
+          className={`fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 max-md:pt-14 max-md:pb-28 ${infoClosing ? "details-out" : "details-in"}`}
           onClick={closeInfo}
         >
           <div
@@ -484,7 +484,7 @@ const ArtistPage = () => {
             aria-modal="true"
             aria-label={artist}
             onClick={(e) => e.stopPropagation()}
-            className={`glass-panel relative bg-background border border-border w-full max-w-md rounded-2xl shadow-2xl overflow-hidden ${palette ? "[.light_&]:text-foreground text-white [&_.text-muted-foreground]:text-white/70 [.light_&_.text-muted-foreground]:!text-muted-foreground [&_.bg-secondary]:bg-white/15" : ""}`}
+            className={`glass-panel relative bg-background border border-border w-full max-w-md max-h-full flex flex-col rounded-2xl shadow-2xl overflow-hidden ${palette ? "[.light_&]:text-foreground text-white [&_.text-muted-foreground]:text-white/70 [.light_&_.text-muted-foreground]:!text-muted-foreground [&_.bg-secondary]:bg-white/15" : ""}`}
           >
             {palette && (
               <div
@@ -496,8 +496,16 @@ const ArtistPage = () => {
                 }}
               />
             )}
-            <div className="relative p-8">
-              <div className="flex items-center gap-4 mb-6">
+            <button
+              type="button"
+              onClick={closeInfo}
+              aria-label="Close"
+              className="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/30 text-white hover:bg-black/50"
+            >
+              <X className="h-5 w-5" />
+            </button>
+            <div className="relative p-6 md:p-8 overflow-y-auto overscroll-contain">
+              <div className="flex items-center gap-4 mb-6 pr-10">
                 {(modalImage || (artistProfileImage && !profileError)) && (
                   <img decoding="async"
                     src={modalImage || artistProfileImage}
