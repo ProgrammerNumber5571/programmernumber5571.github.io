@@ -28,8 +28,9 @@ const nameRegex = new RegExp(`(?<![\\p{L}\\p{N}])(?:${protectedNames.map(escape)
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// The free endpoint answers HTTP 429 when asked too fast: back off for longer and longer, then go on
 async function google(text, to) {
-  for (let attempt = 0; attempt < 4; attempt++) {
+  for (let attempt = 0; attempt < 8; attempt++) {
     try {
       const res = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=' + to + '&dt=t', {
         method: 'POST',
@@ -40,11 +41,12 @@ async function google(text, to) {
       const json = await res.json();
       return json[0].map((part) => part[0]).join('');
     } catch (e) {
-      await wait(1500 * (attempt + 1));
-      if (attempt === 3) throw e;
+      if (attempt === 7) throw e;
+      await wait(res429(e) ? 20000 * (attempt + 1) : 2000 * (attempt + 1));
     }
   }
 }
+const res429 = (e) => String(e.message).includes('429');
 
 // One text: shield names, translate paragraph groups of ~1500 characters, restore names
 async function translate(text, to) {
@@ -69,7 +71,7 @@ async function translate(text, to) {
   const out = [];
   for (const chunk of chunks) {
     out.push(chunk.trim() ? await google(chunk, to) : chunk);
-    await wait(350);
+    await wait(1500);
   }
   return out.join('\n').replace(/QZ\s*(\d+)\s*ZQ/gi, (m, i) => saved[Number(i)] ?? m);
 }
